@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HIA SCADA — Operator Command Guide</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-base: #060a12;
+    --bg-panel: #0b1120;
+    --bg-card: #0f1929;
+    --bg-card2: #111f33;
+    --accent: #f59e0b;
+    --accent2: #fbbf24;
+    --accent-dim: rgba(245,158,11,0.12);
+    --accent-glow: rgba(245,158,11,0.25);
+    --ok: #10b981;
+    --ok-dim: rgba(16,185,129,0.12);
+    --warn: #f59e0b;
+    --warn-dim: rgba(245,158,11,0.12);
+    --alarm: #ef4444;
+    --alarm-dim: rgba(239,68,68,0.12);
+    --info: #38bdf8;
+    --info-dim: rgba(56,189,248,0.1);
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --border: #1e3a5f;
+    --border2: #172036;
+    --font-display: 'Orbitron', monospace;
+    --font-body: 'Rajdhani', sans-serif;
+    --font-mono: 'IBM Plex Mono', monospace;
+    --sidebar-w: 280px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg-base);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 15px;
+    overflow-x: hidden;
+    min-height: 100vh;
+  }
+
+  /* ── TOP HEADER ────────────────────────────────────────── */
+  #topbar {
+    position: fixed; top:0; left:0; right:0; z-index:1000;
+    height: 62px;
+    background: rgba(6,10,18,0.96);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 20px;
+    gap: 16px;
+    backdrop-filter: blur(12px);
+  }
+  #topbar .logo {
+    display: flex; align-items: center; gap: 12px; flex-shrink:0;
+  }
+  #topbar .logo-icon {
+    width:38px; height:38px;
+    background: linear-gradient(135deg, var(--accent) 0%, #d97706 100%);
+    border-radius: 8px;
+    display:flex; align-items:center; justify-content:center;
+    font-family: var(--font-display); font-size:13px; font-weight:900;
+    color: #000; letter-spacing:1px;
+    box-shadow: 0 0 16px var(--accent-glow);
+  }
+  #topbar .logo-text { line-height:1.1; }
+  #topbar .logo-text .t1 {
+    font-family: var(--font-display); font-size:14px; font-weight:700;
+    color: var(--accent); letter-spacing:2px;
+  }
+  #topbar .logo-text .t2 {
+    font-family: var(--font-body); font-size:11px; font-weight:500;
+    color: var(--text2); letter-spacing:1.5px; text-transform:uppercase;
+  }
+  #topbar .divider { width:1px; height:36px; background: var(--border); margin:0 4px; }
+  #topbar .status-strip {
+    display:flex; gap:18px; align-items:center; flex:1;
+  }
+  .status-pill {
+    display:flex; align-items:center; gap:6px;
+    font-family:var(--font-mono); font-size:11px; color:var(--text2);
+  }
+  .status-pill .dot {
+    width:7px; height:7px; border-radius:50%;
+    animation: pulse 2s infinite;
+  }
+  .dot.green { background:var(--ok); box-shadow:0 0 6px var(--ok); }
+  .dot.amber { background:var(--accent); box-shadow:0 0 6px var(--accent); }
+  .dot.red   { background:var(--alarm); box-shadow:0 0 6px var(--alarm); }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+  #topbar .right-info {
+    margin-left:auto; display:flex; align-items:center; gap:16px;
+  }
+  #clock {
+    font-family:var(--font-mono); font-size:13px; color:var(--accent);
+    letter-spacing:2px;
+  }
+  #date-str { font-family:var(--font-mono); font-size:10px; color:var(--text3); }
+
+  /* ── SIDEBAR ───────────────────────────────────────────── */
+  #sidebar {
+    position: fixed; top:62px; left:0; bottom:0; width:var(--sidebar-w);
+    background: var(--bg-panel);
+    border-right: 1px solid var(--border);
+    overflow-y: auto; z-index:900;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+  #sidebar::-webkit-scrollbar { width:4px; }
+  #sidebar::-webkit-scrollbar-thumb { background:var(--border); border-radius:2px; }
+
+  .sidebar-section-title {
+    padding: 14px 16px 6px;
+    font-family: var(--font-mono); font-size:9px; font-weight:500;
+    color: var(--text3); letter-spacing:2px; text-transform:uppercase;
+  }
+  .nav-item {
+    display:flex; align-items:center; gap:10px;
+    padding: 10px 16px;
+    cursor:pointer;
+    border-left: 3px solid transparent;
+    transition: all 0.2s;
+    font-size:13px; font-weight:500; color:var(--text2);
+    letter-spacing:0.3px;
+  }
+  .nav-item:hover { background:var(--accent-dim); color:var(--text); border-left-color:var(--accent2); }
+  .nav-item.active { background:var(--accent-dim); color:var(--accent); border-left-color:var(--accent); }
+  .nav-item .ni-icon { font-size:16px; width:20px; text-align:center; flex-shrink:0; }
+  .nav-item .ni-badge {
+    margin-left:auto; padding:1px 6px; border-radius:10px;
+    font-family:var(--font-mono); font-size:9px; font-weight:500;
+    background:var(--ok-dim); color:var(--ok);
+  }
+  .nav-item .ni-badge.warn { background:var(--warn-dim); color:var(--warn); }
+  .nav-item .ni-badge.alarm { background:var(--alarm-dim); color:var(--alarm); }
+
+  /* ── MAIN CONTENT ──────────────────────────────────────── */
+  #main {
+    margin-left: var(--sidebar-w);
+    margin-top: 62px;
+    padding: 28px 30px;
+    min-height: calc(100vh - 62px);
+  }
+
+  /* ── SECTIONS ──────────────────────────────────────────── */
+  .section { display:none; }
+  .section.active { display:block; }
+
+  /* ── PAGE HEADER ───────────────────────────────────────── */
+  .page-header {
+    display:flex; align-items:flex-start; justify-content:space-between;
+    margin-bottom:24px;
+    padding-bottom:20px;
+    border-bottom: 1px solid var(--border2);
+  }
+  .page-header .ph-left { display:flex; align-items:center; gap:16px; }
+  .ph-icon {
+    width:52px; height:52px; border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:26px;
+    border: 1px solid var(--border);
+    flex-shrink:0;
+  }
+  .ph-icon.amber { background:var(--accent-dim); border-color:rgba(245,158,11,0.3); }
+  .ph-icon.green { background:var(--ok-dim); border-color:rgba(16,185,129,0.3); }
+  .ph-icon.blue  { background:var(--info-dim); border-color:rgba(56,189,248,0.2); }
+  .ph-icon.red   { background:var(--alarm-dim); border-color:rgba(239,68,68,0.3); }
+  .page-header h1 {
+    font-family:var(--font-display); font-size:18px; font-weight:700;
+    color:var(--text); letter-spacing:1px; margin-bottom:4px;
+  }
+  .page-header .ph-sub {
+    font-size:13px; color:var(--text2); font-weight:400; letter-spacing:0.3px;
+  }
+  .status-badge {
+    display:inline-flex; align-items:center; gap:5px;
+    padding:4px 12px; border-radius:20px; font-size:11px; font-weight:600;
+    letter-spacing:1px; text-transform:uppercase; font-family:var(--font-mono);
+  }
+  .status-badge.operational { background:var(--ok-dim); color:var(--ok); border:1px solid rgba(16,185,129,0.3); }
+  .status-badge.monitoring  { background:var(--info-dim); color:var(--info); border:1px solid rgba(56,189,248,0.2); }
+
+  /* ── OVERVIEW GRID ─────────────────────────────────────── */
+  .kpi-grid {
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap:14px; margin-bottom:24px;
+  }
+  .kpi-card {
+    background:var(--bg-card); border:1px solid var(--border2);
+    border-radius:10px; padding:14px;
+    transition: transform 0.2s;
+  }
+  .kpi-card:hover { transform:translateY(-2px); border-color:var(--border); }
+  .kpi-card .kc-label { font-size:10px; color:var(--text3); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:6px; }
+  .kpi-card .kc-value { font-family:var(--font-mono); font-size:22px; font-weight:500; color:var(--text); }
+  .kpi-card .kc-unit  { font-family:var(--font-mono); font-size:10px; color:var(--text3); margin-top:2px; }
+  .kpi-card .kc-status { margin-top:8px; }
+  .kpi-card.ok .kc-value { color:var(--ok); }
+  .kpi-card.warn .kc-value { color:var(--warn); }
+  .kpi-card.alarm .kc-value { color:var(--alarm); }
+
+  /* ── TABS ──────────────────────────────────────────────── */
+  .tab-bar {
+    display:flex; gap:4px; margin-bottom:20px;
+    border-bottom:1px solid var(--border2);
+    padding-bottom:0;
+  }
+  .tab-btn {
+    padding:8px 18px 10px;
+    border:none; background:none; cursor:pointer;
+    font-family:var(--font-body); font-size:13px; font-weight:600;
+    color:var(--text3); letter-spacing:0.5px;
+    border-bottom:2px solid transparent;
+    transition:all 0.2s; margin-bottom:-1px;
+  }
+  .tab-btn:hover { color:var(--text); }
+  .tab-btn.active { color:var(--accent); border-bottom-color:var(--accent); }
+  .tab-pane { display:none; }
+  .tab-pane.active { display:block; }
+
+  /* ── TABLES ────────────────────────────────────────────── */
+  .data-table {
+    width:100%; border-collapse:collapse;
+    font-size:13px; margin-bottom:24px;
+  }
+  .data-table th {
+    text-align:left; padding:10px 14px;
+    background:var(--bg-card2); color:var(--text3);
+    font-family:var(--font-mono); font-size:10px; font-weight:500;
+    letter-spacing:1.5px; text-transform:uppercase;
+    border-bottom:1px solid var(--border);
+  }
+  .data-table td {
+    padding:10px 14px; border-bottom:1px solid var(--border2);
+    vertical-align:middle;
+  }
+  .data-table tr:hover td { background:rgba(255,255,255,0.02); }
+  .data-table .param-name { font-weight:600; color:var(--text); }
+  .data-table .val-normal { color:var(--ok); font-family:var(--font-mono); font-size:12px; }
+  .data-table .val-warn   { color:var(--warn); font-family:var(--font-mono); font-size:12px; }
+  .data-table .val-alarm  { color:var(--alarm); font-family:var(--font-mono); font-size:12px; font-weight:600; }
+  .data-table .val-set    { color:var(--info); font-family:var(--font-mono); font-size:12px; }
+  .data-table .val-unit   { color:var(--text3); font-size:11px; }
+  .data-table .note       { color:var(--text2); font-size:12px; font-style:italic; }
+  .tag {
+    display:inline-block; padding:2px 8px; border-radius:4px;
+    font-size:10px; font-weight:600; letter-spacing:1px; text-transform:uppercase;
+    font-family:var(--font-mono);
+  }
+  .tag.ok    { background:var(--ok-dim); color:var(--ok); }
+  .tag.warn  { background:var(--warn-dim); color:var(--warn); }
+  .tag.alarm { background:var(--alarm-dim); color:var(--alarm); }
+  .tag.info  { background:var(--info-dim); color:var(--info); }
+  .tag.critical { background:rgba(239,68,68,0.3); color:#fca5a5; border:1px solid rgba(239,68,68,0.4); }
+
+  /* ── CARDS ─────────────────────────────────────────────── */
+  .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px; }
+  .grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; margin-bottom:20px; }
+  .info-card {
+    background:var(--bg-card); border:1px solid var(--border2);
+    border-radius:10px; padding:18px;
+  }
+  .info-card h3 {
+    font-family:var(--font-display); font-size:11px; font-weight:700;
+    color:var(--accent); letter-spacing:1.5px; text-transform:uppercase;
+    margin-bottom:12px;
+  }
+  .info-card p { color:var(--text2); font-size:13px; line-height:1.6; }
+  .info-card ul { list-style:none; }
+  .info-card ul li {
+    padding:6px 0; border-bottom:1px solid var(--border2);
+    color:var(--text2); font-size:13px;
+    display:flex; align-items:flex-start; gap:8px;
+  }
+  .info-card ul li:last-child { border-bottom:none; }
+  .info-card ul li::before { content:'▸'; color:var(--accent); flex-shrink:0; margin-top:1px; }
+
+  /* ── CHECKLIST ─────────────────────────────────────────── */
+  .checklist { list-style:none; }
+  .checklist li {
+    display:flex; align-items:flex-start; gap:10px;
+    padding:8px 12px; border-radius:6px;
+    font-size:13px; color:var(--text);
+    transition:background 0.15s;
+    cursor:pointer;
+  }
+  .checklist li:hover { background:rgba(255,255,255,0.03); }
+  .checklist li .cb {
+    width:16px; height:16px; border-radius:3px; flex-shrink:0; margin-top:1px;
+    border:1px solid var(--text3); display:flex; align-items:center; justify-content:center;
+    transition:all 0.2s;
+  }
+  .checklist li.checked .cb { background:var(--ok); border-color:var(--ok); }
+  .checklist li.checked .cb::after { content:'✓'; font-size:10px; color:#000; font-weight:700; }
+  .checklist li.checked .ctext { text-decoration:line-through; color:var(--text3); }
+  .checklist li .freq {
+    margin-left:auto; font-family:var(--font-mono); font-size:9px;
+    color:var(--text3); white-space:nowrap; flex-shrink:0;
+    padding:1px 6px; border-radius:3px; background:rgba(255,255,255,0.04);
+  }
+  .checklist-section { margin-bottom:20px; }
+  .checklist-section h4 {
+    font-family:var(--font-mono); font-size:10px; color:var(--text3);
+    letter-spacing:2px; text-transform:uppercase; margin-bottom:8px;
+    padding-left:12px;
+  }
+
+  /* ── ALARM TABLE SPECIFIC ──────────────────────────────── */
+  .alarm-row-crit td { background:rgba(239,68,68,0.05); }
+  .alarm-row-warn td { background:rgba(245,158,11,0.04); }
+
+  /* ── SECTION DIVIDER ───────────────────────────────────── */
+  .sec-divider {
+    display:flex; align-items:center; gap:12px; margin:24px 0 16px;
+  }
+  .sec-divider .sd-label {
+    font-family:var(--font-mono); font-size:10px; color:var(--text3);
+    letter-spacing:2px; text-transform:uppercase; white-space:nowrap;
+  }
+  .sec-divider .sd-line { flex:1; height:1px; background:var(--border2); }
+
+  /* ── DASHBOARD OVERVIEW ────────────────────────────────── */
+  .dashboard-hero {
+    background: linear-gradient(135deg, #0d1f3a 0%, #0a1628 50%, #060e1c 100%);
+    border:1px solid var(--border);
+    border-radius:14px; padding:28px 32px; margin-bottom:24px;
+    position:relative; overflow:hidden;
+  }
+  .dashboard-hero::before {
+    content:''; position:absolute; top:-50px; right:-50px;
+    width:300px; height:300px; border-radius:50%;
+    background:radial-gradient(circle, rgba(245,158,11,0.08) 0%, transparent 70%);
+    pointer-events:none;
+  }
+  .dashboard-hero .dh-tag {
+    font-family:var(--font-mono); font-size:10px; color:var(--accent);
+    letter-spacing:3px; text-transform:uppercase; margin-bottom:8px;
+  }
+  .dashboard-hero h1 {
+    font-family:var(--font-display); font-size:26px; font-weight:900;
+    color:var(--text); letter-spacing:2px; margin-bottom:6px;
+    text-shadow: 0 0 30px rgba(245,158,11,0.2);
+  }
+  .dashboard-hero p { color:var(--text2); font-size:14px; max-width:600px; line-height:1.6; }
+  .system-overview-grid {
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap:12px; margin-top:24px;
+  }
+  .sog-card {
+    background:var(--bg-card); border:1px solid var(--border2);
+    border-radius:10px; padding:14px 16px; cursor:pointer;
+    transition:all 0.2s; display:flex; align-items:center; gap:12px;
+  }
+  .sog-card:hover { border-color:var(--accent); transform:translateY(-2px); background:var(--bg-card2); }
+  .sog-card .sog-icon { font-size:22px; }
+  .sog-card .sog-name { font-size:12px; font-weight:600; color:var(--text); line-height:1.3; }
+  .sog-card .sog-status { font-family:var(--font-mono); font-size:9px; margin-top:3px; }
+  .sog-card .sog-status.ok   { color:var(--ok); }
+  .sog-card .sog-status.warn { color:var(--warn); }
+  .sog-card .sog-ind {
+    margin-left:auto; width:8px; height:8px; border-radius:50%;
+    flex-shrink:0;
+  }
+  .sog-ind.ok   { background:var(--ok); box-shadow:0 0 6px var(--ok); }
+  .sog-ind.warn { background:var(--warn); box-shadow:0 0 6px var(--warn); animation:pulse 2s infinite; }
+
+  /* ── RESPONSIBILITIES ──────────────────────────────────── */
+  .resp-grid { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .resp-card {
+    background:var(--bg-card); border:1px solid var(--border2);
+    border-radius:10px; padding:20px;
+  }
+  .resp-card h3 {
+    font-family:var(--font-display); font-size:11px; font-weight:700;
+    color:var(--accent); letter-spacing:1.5px; margin-bottom:14px;
+  }
+  .resp-card .resp-item {
+    display:flex; gap:10px; padding:7px 0;
+    border-bottom:1px solid var(--border2); font-size:13px; color:var(--text2);
+  }
+  .resp-card .resp-item:last-child { border-bottom:none; }
+  .resp-card .resp-item .ri-num {
+    font-family:var(--font-mono); font-size:10px; color:var(--accent);
+    width:18px; flex-shrink:0; margin-top:1px;
+  }
+
+  /* ── SHIFT SCHEDULE ────────────────────────────────────── */
+  .shift-table { width:100%; border-collapse:collapse; }
+  .shift-table th {
+    background:var(--bg-card2); color:var(--text3);
+    font-family:var(--font-mono); font-size:10px; letter-spacing:1.5px;
+    text-transform:uppercase; padding:10px 14px; text-align:left;
+    border-bottom:1px solid var(--border);
+  }
+  .shift-table td { padding:10px 14px; border-bottom:1px solid var(--border2); font-size:13px; }
+  .shift-label {
+    display:inline-block; padding:3px 10px; border-radius:4px;
+    font-family:var(--font-mono); font-size:10px; font-weight:600;
+  }
+  .shift-label.day   { background:rgba(251,191,36,0.15); color:#fbbf24; }
+  .shift-label.night { background:rgba(56,189,248,0.1); color:#38bdf8; }
+  .shift-label.eve   { background:rgba(167,139,250,0.1); color:#a78bfa; }
+
+  /* ── SCROLLBAR ─────────────────────────────────────────── */
+  ::-webkit-scrollbar { width:6px; height:6px; }
+  ::-webkit-scrollbar-track { background:transparent; }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  /* ── RESPONSIVE ADJUSTMENTS ────────────────────────────── */
+  @media (max-width:900px) {
+    :root { --sidebar-w: 60px; }
+    .nav-item .ni-icon { margin:0 auto; }
+    .nav-item span:not(.ni-icon):not(.ni-badge) { display:none; }
+    .nav-item .ni-badge { display:none; }
+    .grid-2, .grid-3, .resp-grid { grid-template-columns:1fr; }
+  }
+
+  /* ── PRINT ─────────────────────────────────────────────── */
+  @media print {
+    #topbar, #sidebar { display:none; }
+    #main { margin:0; padding:20px; }
+    .section { display:block !important; }
+  }
+
+  /* ── FOOTER ────────────────────────────────────────────── */
+  .page-footer {
+    margin-top:48px; padding:20px 0;
+    border-top:1px solid var(--border2);
+    text-align:center;
+    font-family:var(--font-mono); font-size:10px; color:var(--text3);
+    letter-spacing:1.5px;
+  }
+
+  /* highlights for inline info */
+  .hl { color:var(--accent); font-weight:600; }
+  .hl-ok { color:var(--ok); }
+  .hl-alarm { color:var(--alarm); }
+
+  .warn-banner {
+    background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25);
+    border-radius:8px; padding:12px 16px; margin-bottom:16px;
+    font-size:13px; color:#fca5a5;
+    display:flex; gap:10px; align-items:flex-start;
+  }
+  .info-banner {
+    background:var(--info-dim); border:1px solid rgba(56,189,248,0.2);
+    border-radius:8px; padding:12px 16px; margin-bottom:16px;
+    font-size:13px; color:var(--info);
+    display:flex; gap:10px; align-items:flex-start;
+  }
+
+  .scroll-top {
+    position:fixed; bottom:24px; right:24px;
+    width:40px; height:40px; border-radius:8px;
+    background:var(--accent); color:#000; font-size:16px;
+    border:none; cursor:pointer; display:none;
+    align-items:center; justify-content:center;
+    box-shadow:0 4px 12px var(--accent-glow); z-index:999;
+    font-weight:700;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══ TOP BAR ═══════════════════════════════════════════════ -->
+<header id="topbar">
+  <div class="logo">
+    <div class="logo-icon">HIA</div>
+    <div class="logo-text">
+      <div class="t1">SCADA OPS</div>
+      <div class="t2">Hamad International Airport · Qatar</div>
+    </div>
+  </div>
+  <div class="divider"></div>
+  <div class="status-strip">
+    <div class="status-pill"><span class="dot green"></span> ALL SYSTEMS NOMINAL</div>
+    <div class="status-pill"><span class="dot green"></span> BMS ONLINE</div>
+    <div class="status-pill"><span class="dot amber"></span> 2 WARNINGS</div>
+    <div class="status-pill"><span class="dot green"></span> COMMS OK</div>
+  </div>
+  <div class="right-info">
+    <div>
+      <div id="clock">--:--:--</div>
+      <div id="date-str">AST (UTC+3)</div>
+    </div>
+  </div>
+</header>
+
+<!-- ══ SIDEBAR ════════════════════════════════════════════════ -->
+<nav id="sidebar">
+  <div class="sidebar-section-title">OVERVIEW</div>
+  <div class="nav-item active" onclick="showSection('dashboard')">
+    <span class="ni-icon">🏠</span><span>Dashboard</span>
+  </div>
+  <div class="nav-item" onclick="showSection('duties')">
+    <span class="ni-icon">📋</span><span>Duties & Responsibilities</span>
+  </div>
+  <div class="nav-item" onclick="showSection('shifts')">
+    <span class="ni-icon">🕐</span><span>Shift Schedule</span>
+  </div>
+
+  <div class="sidebar-section-title">SYSTEMS</div>
+  <div class="nav-item" onclick="showSection('hvac')">
+    <span class="ni-icon">🌡️</span><span>HVAC & AHUs (BMS)</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('district')">
+    <span class="ni-icon">❄️</span><span>District Cooling</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('electrical')">
+    <span class="ni-icon">⚡</span><span>Electrical Power</span><span class="ni-badge warn">WARN</span>
+  </div>
+  <div class="nav-item" onclick="showSection('generator')">
+    <span class="ni-icon">🔋</span><span>Generators & Fuel</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('ups')">
+    <span class="ni-icon">🔌</span><span>UPS & Critical Power</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('fire')">
+    <span class="ni-icon">🔥</span><span>Fire Alarm & Suppression</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('baggage')">
+    <span class="ni-icon">🧳</span><span>Baggage Handling</span><span class="ni-badge warn">WARN</span>
+  </div>
+  <div class="nav-item" onclick="showSection('elevator')">
+    <span class="ni-icon">🛗</span><span>Elevator & Escalator</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('lighting')">
+    <span class="ni-icon">💡</span><span>Lighting Control</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('energy')">
+    <span class="ni-icon">📊</span><span>Energy Monitoring</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('access')">
+    <span class="ni-icon">🔐</span><span>Access Control & CCTV</span><span class="ni-badge">OK</span>
+  </div>
+
+  <div class="sidebar-section-title">UTILITIES</div>
+  <div class="nav-item" onclick="showSection('water')">
+    <span class="ni-icon">💧</span><span>Water Networks</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('pumping')">
+    <span class="ni-icon">🔧</span><span>Pumping Stations</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('sewage')">
+    <span class="ni-icon">🌊</span><span>Sewage & Wastewater</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('wwtp')">
+    <span class="ni-icon">♻️</span><span>WWTP</span><span class="ni-badge">OK</span>
+  </div>
+  <div class="nav-item" onclick="showSection('irrigation')">
+    <span class="ni-icon">🌿</span><span>Irrigation & Landscape</span><span class="ni-badge">OK</span>
+  </div>
+</nav>
+
+<!-- ══ MAIN CONTENT ═══════════════════════════════════════════ -->
+<main id="main">
+
+<!-- ═══════════════════════════════════════════════ DASHBOARD -->
+<section id="sec-dashboard" class="section active">
+  <div class="dashboard-hero">
+    <div class="dh-tag">▸ OPERATOR COMMAND CENTRE</div>
+    <h1>HIA SCADA OPERATIONS GUIDE</h1>
+    <p>Comprehensive monitoring, operational parameters, alarm thresholds, and daily task management for all building and infrastructure systems at Hamad International Airport, Doha, Qatar.</p>
+    <div style="margin-top:16px; display:flex; gap:20px; flex-wrap:wrap;">
+      <div class="status-pill"><span class="dot green"></span> <span style="color:var(--text2); font-size:12px">16 Active Systems</span></div>
+      <div class="status-pill"><span class="dot amber"></span> <span style="color:var(--text2); font-size:12px">2 Warnings Active</span></div>
+      <div class="status-pill"><span class="dot green"></span> <span style="color:var(--text2); font-size:12px">0 Critical Alarms</span></div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span class="sd-label">SYSTEM STATUS OVERVIEW</span><span class="sd-line"></span></div>
+
+  <div class="system-overview-grid">
+    <div class="sog-card" onclick="showSection('hvac')">
+      <div class="sog-icon">🌡️</div>
+      <div><div class="sog-name">HVAC & AHUs</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('district')">
+      <div class="sog-icon">❄️</div>
+      <div><div class="sog-name">District Cooling</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('electrical')">
+      <div class="sog-icon">⚡</div>
+      <div><div class="sog-name">Electrical Power</div><div class="sog-status warn">● WARNING</div></div>
+      <div class="sog-ind warn"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('generator')">
+      <div class="sog-icon">🔋</div>
+      <div><div class="sog-name">Generators & Fuel</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('ups')">
+      <div class="sog-icon">🔌</div>
+      <div><div class="sog-name">UPS & Critical Power</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('fire')">
+      <div class="sog-icon">🔥</div>
+      <div><div class="sog-name">Fire Alarm & Suppression</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('baggage')">
+      <div class="sog-icon">🧳</div>
+      <div><div class="sog-name">Baggage Handling</div><div class="sog-status warn">● WARNING</div></div>
+      <div class="sog-ind warn"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('elevator')">
+      <div class="sog-icon">🛗</div>
+      <div><div class="sog-name">Elevator & Escalator</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('lighting')">
+      <div class="sog-icon">💡</div>
+      <div><div class="sog-name">Lighting Control</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('energy')">
+      <div class="sog-icon">📊</div>
+      <div><div class="sog-name">Energy Monitoring</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('access')">
+      <div class="sog-icon">🔐</div>
+      <div><div class="sog-name">Access Control & CCTV</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('water')">
+      <div class="sog-icon">💧</div>
+      <div><div class="sog-name">Water Networks</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('pumping')">
+      <div class="sog-icon">🔧</div>
+      <div><div class="sog-name">Pumping Stations</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('sewage')">
+      <div class="sog-icon">🌊</div>
+      <div><div class="sog-name">Sewage & Lift Stations</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('wwtp')">
+      <div class="sog-icon">♻️</div>
+      <div><div class="sog-name">WWTP</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+    <div class="sog-card" onclick="showSection('irrigation')">
+      <div class="sog-icon">🌿</div>
+      <div><div class="sog-name">Irrigation & Landscape</div><div class="sog-status ok">● NOMINAL</div></div>
+      <div class="sog-ind ok"></div>
+    </div>
+  </div>
+
+  <div class="sec-divider" style="margin-top:32px"><span class="sd-label">GOLDEN RULES FOR OPERATORS</span><span class="sd-line"></span></div>
+  <div class="grid-2">
+    <div class="info-card">
+      <h3>⚡ CRITICAL PRIORITIES</h3>
+      <ul>
+        <li>Fire alarm activations ALWAYS take first priority — initiate evacuation protocols immediately.</li>
+        <li>Power failures affecting critical loads: immediately verify ATS transfer and generator start within 10 seconds.</li>
+        <li>Any UPS bypass or battery fault must be escalated to electrical team within 5 minutes.</li>
+        <li>Chiller plant trips in summer must be recovered within 15 minutes to prevent passenger comfort issues.</li>
+        <li>Any confirmed security breach: alert Security Operations Centre (SOC) immediately via hotline.</li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3>📋 OPERATOR GOLDEN RULES</h3>
+      <ul>
+        <li>Log every alarm, action, and event in the SCADA logbook — time-stamped and initialled.</li>
+        <li>Never silence an alarm without first identifying and documenting the root cause.</li>
+        <li>Conduct a full walkthrough of all system mimic diagrams at each shift start.</li>
+        <li>Confirm system handover during shift change; do not leave until relief operator acknowledges all active alarms.</li>
+        <li>Never override safety interlocks without written authorization from the Duty Engineer.</li>
+        <li>Perform and record all hourly, daily, and weekly checks per the schedule.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HAMAD INTERNATIONAL AIRPORT · SCADA OPERATIONS · DOHA, QATAR · CONFIDENTIAL — FOR OPERATOR USE ONLY</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ DUTIES -->
+<section id="sec-duties" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon amber">📋</div>
+      <div>
+        <h1>DUTIES & RESPONSIBILITIES</h1>
+        <div class="ph-sub">SCADA Operator — Hamad International Airport</div>
+      </div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Active</span>
+  </div>
+
+  <div class="resp-grid">
+    <div class="resp-card">
+      <h3>🎯 PRIMARY DUTIES</h3>
+      <div class="resp-item"><span class="ri-num">01</span> Monitor all SCADA/BMS/EMS screens continuously throughout the shift for alarms, deviations, and system anomalies.</div>
+      <div class="resp-item"><span class="ri-num">02</span> Acknowledge, investigate, and respond to all active alarms in accordance with the Alarm Management Procedure.</div>
+      <div class="resp-item"><span class="ri-num">03</span> Maintain an accurate, up-to-date shift logbook recording all system events, actions taken, and communications.</div>
+      <div class="resp-item"><span class="ri-num">04</span> Coordinate with maintenance teams, field technicians, and duty engineers on fault rectification.</div>
+      <div class="resp-item"><span class="ri-num">05</span> Execute remote start/stop/override commands on equipment as authorized and under supervision of engineer.</div>
+      <div class="resp-item"><span class="ri-num">06</span> Perform scheduled daily, weekly, and monthly system checks and record in the maintenance log.</div>
+      <div class="resp-item"><span class="ri-num">07</span> Verify setpoints are within approved design limits after any maintenance or reset activity.</div>
+      <div class="resp-item"><span class="ri-num">08</span> Initiate Emergency Procedures for fire, power outage, flooding, HVAC failure, or security events.</div>
+    </div>
+    <div class="resp-card">
+      <h3>📞 COMMUNICATION & COORDINATION</h3>
+      <div class="resp-item"><span class="ri-num">01</span> Report all critical alarms immediately to the Duty Engineer and relevant department head.</div>
+      <div class="resp-item"><span class="ri-num">02</span> Liaise with Airport Operations Centre (AOC) for any system issues affecting passenger operations.</div>
+      <div class="resp-item"><span class="ri-num">03</span> Coordinate with Qatar Cool / utility providers on district cooling status and faults.</div>
+      <div class="resp-item"><span class="ri-num">04</span> Issue Permit to Work (PTW) clearances for field maintenance in coordination with the engineering team.</div>
+      <div class="resp-item"><span class="ri-num">05</span> Maintain radio communication with all field technicians during fault investigation and isolation.</div>
+      <div class="resp-item"><span class="ri-num">06</span> Update the Engineering Manager with a daily system health summary at end of shift.</div>
+    </div>
+    <div class="resp-card">
+      <h3>🔄 SHIFT HANDOVER CHECKLIST</h3>
+      <div class="resp-item"><span class="ri-num">01</span> Brief incoming operator on all active alarms, overrides, and inhibited systems.</div>
+      <div class="resp-item"><span class="ri-num">02</span> Confirm outstanding work orders and pending maintenance activities.</div>
+      <div class="resp-item"><span class="ri-num">03</span> Review any setpoint changes made during the shift and confirm authorization paperwork.</div>
+      <div class="resp-item"><span class="ri-num">04</span> Verify all critical systems are in normal operating state before signing off.</div>
+      <div class="resp-item"><span class="ri-num">05</span> Hand over all access cards, keys, and communication devices.</div>
+      <div class="resp-item"><span class="ri-num">06</span> Sign and countersign the shift handover logbook with the incoming operator.</div>
+    </div>
+    <div class="resp-card">
+      <h3>⚠️ EMERGENCY RESPONSIBILITIES</h3>
+      <div class="resp-item"><span class="ri-num">01</span> FIRE: Confirm alarm zone, notify Security/Fire Brigade (999), initiate smoke control dampers & pressurization via SCADA.</div>
+      <div class="resp-item"><span class="ri-num">02</span> POWER FAILURE: Verify generator ATS transfer, monitor UPS systems, notify duty electrical engineer.</div>
+      <div class="resp-item"><span class="ri-num">03</span> FLOODING: Activate sump pumps, close isolation valves as required, notify facilities team.</div>
+      <div class="resp-item"><span class="ri-num">04</span> CHILLER FAILURE: Switch to standby chiller, notify Qatar Cool, monitor terminal temperatures.</div>
+      <div class="resp-item"><span class="ri-num">05</span> BHS FAILURE: Notify baggage operations immediately, support manual handling activation.</div>
+      <div class="resp-item"><span class="ri-num">06</span> Document all emergency actions in real time in the SCADA logbook.</div>
+    </div>
+  </div>
+
+  <div class="sec-divider"><span class="sd-label">DAILY ROUND SCHEDULE</span><span class="sd-line"></span></div>
+  <table class="data-table">
+    <thead><tr><th>TIME</th><th>ACTIVITY</th><th>SYSTEMS CHECKED</th><th>ACTION REQUIRED</th><th>FREQUENCY</th></tr></thead>
+    <tbody>
+      <tr><td class="param-name">Shift Start</td><td>System Walkthrough & Handover</td><td>ALL</td><td>Review all active alarms, log status, sign handover book</td><td class="val-unit">Each Shift</td></tr>
+      <tr><td class="param-name">+00:30</td><td>Chiller Plant Check</td><td>District Cooling, Chillers, AHUs</td><td>Verify CHWS/CHWR temps, flow rates, delta-T, pump status</td><td class="val-unit">Each Shift</td></tr>
+      <tr><td class="param-name">+01:00</td><td>Electrical & Power Round</td><td>MSB, LV Boards, Generators, UPS</td><td>Record voltages, currents, PF, fuel levels, battery health</td><td class="val-unit">Each Shift</td></tr>
+      <tr><td class="param-name">+02:00</td><td>BMS Environmental Scan</td><td>All AHUs, VAVs, FCUs, zone temps</td><td>Check all zone temps vs setpoints; adjust if required</td><td class="val-unit">Hourly</td></tr>
+      <tr><td class="param-name">+03:00</td><td>Fire System Inspection</td><td>FACP panels, suppression, dampers</td><td>Verify no active faults; check gas cylinder pressures</td><td class="val-unit">Every 4 hrs</td></tr>
+      <tr><td class="param-name">+04:00</td><td>Water & Pump Stations</td><td>Potable, fire water, booster pumps</td><td>Check tank levels, pump pressures, flow meters</td><td class="val-unit">Every 4 hrs</td></tr>
+      <tr><td class="param-name">+06:00</td><td>BHS Status Report</td><td>Conveyor belts, sortation systems</td><td>Log belt status, fault codes, jam counts</td><td class="val-unit">Each Shift</td></tr>
+      <tr><td class="param-name">+07:00</td><td>CCTV & Access Control</td><td>All cameras, ACS door controllers</td><td>Verify camera feeds, failed door locks, forced entry alerts</td><td class="val-unit">Each Shift</td></tr>
+      <tr><td class="param-name">Shift End</td><td>End-of-Shift Report & Handover</td><td>ALL</td><td>Complete log, brief incoming operator, raise work orders</td><td class="val-unit">Each Shift</td></tr>
+    </tbody>
+  </table>
+  <div class="page-footer">HIA SCADA OPS · DUTIES & RESPONSIBILITIES</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ SHIFTS -->
+<section id="sec-shifts" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon amber">🕐</div>
+      <div><h1>SHIFT SCHEDULE & CONTACTS</h1><div class="ph-sub">SCADA Control Room — 24/7 Operations</div></div>
+    </div>
+  </div>
+  <table class="shift-table" style="margin-bottom:24px;">
+    <thead><tr><th>SHIFT</th><th>HOURS (AST)</th><th>ROLE</th><th>STAFFING</th><th>KEY PRIORITY</th></tr></thead>
+    <tbody>
+      <tr><td><span class="shift-label day">DAY</span></td><td class="val-set" style="font-family:var(--font-mono)">07:00 – 19:00</td><td>Senior SCADA Operator + Operator</td><td>2 operators minimum</td><td>Peak pax operations, full system monitoring, maintenance coordination</td></tr>
+      <tr><td><span class="shift-label night">NIGHT</span></td><td class="val-set" style="font-family:var(--font-mono)">19:00 – 07:00</td><td>Senior SCADA Operator + Operator</td><td>2 operators minimum</td><td>Maintenance windows, BMS optimization, overnight deep checks</td></tr>
+    </tbody>
+  </table>
+
+  <div class="grid-2">
+    <div class="info-card">
+      <h3>📞 EMERGENCY CONTACTS</h3>
+      <ul>
+        <li>Qatar Civil Defence (Fire): <span class="hl">999</span></li>
+        <li>Airport Security Operations Centre: <span class="hl">Internal Ext. 5000</span></li>
+        <li>Duty Engineer (24/7): <span class="hl">Internal Ext. 5001</span></li>
+        <li>Qatar Cool Operations (District Cooling): <span class="hl">Internal Ext. 5010</span></li>
+        <li>Electrical Duty Engineer: <span class="hl">Internal Ext. 5020</span></li>
+        <li>BHS Operations Control: <span class="hl">Internal Ext. 5030</span></li>
+        <li>Airport Operations Centre (AOC): <span class="hl">Internal Ext. 5100</span></li>
+        <li>Facilities Helpdesk (24/7): <span class="hl">Internal Ext. 4444</span></li>
+      </ul>
+    </div>
+    <div class="info-card">
+      <h3>🗂️ KEY DOCUMENTS LOCATION</h3>
+      <ul>
+        <li>Alarm Management Procedure — SCADA Drive / Procedures</li>
+        <li>Emergency Response Plan — Control Room Binder RED</li>
+        <li>Permit to Work System — Facilities Management Portal</li>
+        <li>Setpoint Change Authorization Forms — Control Room Binder BLUE</li>
+        <li>System As-Built Drawings — Engineering Server / Drawings</li>
+        <li>Vendor O&M Manuals — Control Room Cabinet A</li>
+        <li>SCADA User Manual — System Workstation Desktop</li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · SHIFT SCHEDULE</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ HVAC -->
+<section id="sec-hvac" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon green">🌡️</div>
+      <div><h1>HVAC & AIR HANDLING UNITS</h1><div class="ph-sub">Building Management System (BMS) — Zone Environmental Control</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card ok"><div class="kc-label">Supply Air Temp</div><div class="kc-value">20°C</div><div class="kc-unit">SETPOINT: 20°C</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Return Air Temp</div><div class="kc-value">24°C</div><div class="kc-unit">RANGE: 22–26°C</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Zone Humidity</div><div class="kc-value">55%</div><div class="kc-unit">SETPOINT: 50–60%</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Static Pressure</div><div class="kc-value">280Pa</div><div class="kc-unit">SETPOINT: 300Pa</div></div>
+    <div class="kpi-card ok"><div class="kc-label">AHUs Online</div><div class="kc-value">142</div><div class="kc-unit">of 148 total</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Filter DP</div><div class="kc-value">95Pa</div><div class="kc-unit">ALARM: >200Pa</div></div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'hvac-overview')">Overview</button>
+    <button class="tab-btn" onclick="switchTab(this,'hvac-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'hvac-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'hvac-setpoints')">Setpoints</button>
+    <button class="tab-btn" onclick="switchTab(this,'hvac-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="hvac-overview" class="tab-pane active">
+    <div class="grid-2">
+      <div class="info-card">
+        <h3>SYSTEM DESCRIPTION</h3>
+        <p>HIA operates a comprehensive BMS-controlled HVAC system across the Main Terminal Building (MTB), Concourses B, C, D, and E, plus all support buildings. Over 148 Air Handling Units (AHUs), 2,400+ Fan Coil Units (FCUs), Variable Air Volume (VAV) boxes, and exhaust systems are monitored and controlled via the Siemens Desigo CC BMS platform connected to the SCADA system.</p>
+      </div>
+      <div class="info-card">
+        <h3>WHAT TO MONITOR ALWAYS</h3>
+        <ul>
+          <li>All AHU supply/return air temperatures vs. setpoints</li>
+          <li>Zone temperatures across all passenger areas (target: 22°C ±2°C)</li>
+          <li>Duct static pressure and differential pressure across filters</li>
+          <li>Relative humidity in all zones (target: 50–60% RH)</li>
+          <li>CHW valve positions and flow to each AHU coil</li>
+          <li>Fan speed (VFD %) and motor current draw</li>
+          <li>Fire damper and smoke damper positions (must be OPEN unless fire mode)</li>
+          <li>Outdoor air temperature and enthalpy for free-cooling assessment</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="hvac-params" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Supply Air Temperature (SAT)</td><td class="val-normal">18 – 22</td><td class="val-unit">°C</td><td class="note">Measured at AHU discharge duct</td></tr>
+        <tr><td class="param-name">Return Air Temperature (RAT)</td><td class="val-normal">22 – 26</td><td class="val-unit">°C</td><td class="note">Measured at AHU return plenum</td></tr>
+        <tr><td class="param-name">Zone / Space Temperature</td><td class="val-normal">21 – 24</td><td class="val-unit">°C</td><td class="note">Passenger comfort zone; Qatar summer design 22°C</td></tr>
+        <tr><td class="param-name">Outdoor Air Temperature</td><td class="val-normal">15 – 48</td><td class="val-unit">°C</td><td class="note">Qatar climate range; summer peak ~48°C</td></tr>
+        <tr><td class="param-name">Relative Humidity (Zone)</td><td class="val-normal">45 – 65</td><td class="val-unit">%RH</td><td class="note">Comfort range; condensation risk below 40%</td></tr>
+        <tr><td class="param-name">Duct Static Pressure</td><td class="val-normal">200 – 400</td><td class="val-unit">Pa</td><td class="note">Downstream of supply fan</td></tr>
+        <tr><td class="param-name">Filter Differential Pressure (G4)</td><td class="val-normal">30 – 150</td><td class="val-unit">Pa</td><td class="note">Replace filter when >200 Pa</td></tr>
+        <tr><td class="param-name">Filter Differential Pressure (F7)</td><td class="val-normal">50 – 200</td><td class="val-unit">Pa</td><td class="note">Replace filter when >300 Pa</td></tr>
+        <tr><td class="param-name">CHW Supply to AHU Coil</td><td class="val-normal">6 – 8</td><td class="val-unit">°C</td><td class="note">From district cooling / chiller</td></tr>
+        <tr><td class="param-name">CHW Return from AHU Coil</td><td class="val-normal">12 – 14</td><td class="val-unit">°C</td><td class="note">Coil delta-T: 6–8°C</td></tr>
+        <tr><td class="param-name">Fan Speed (VFD)</td><td class="val-normal">30 – 85</td><td class="val-unit">%</td><td class="note">At design conditions: 75–80%</td></tr>
+        <tr><td class="param-name">Supply Fan Motor Current</td><td class="val-normal">Per nameplate ±10</td><td class="val-unit">A</td><td class="note">Check motor dataplate for rated FLA</td></tr>
+        <tr><td class="param-name">CO2 Level (occupied zones)</td><td class="val-normal">400 – 900</td><td class="val-unit">ppm</td><td class="note">Outdoor air is ~420 ppm baseline</td></tr>
+        <tr><td class="param-name">CO2 Level (gate lounges)</td><td class="val-normal">400 – 1000</td><td class="val-unit">ppm</td><td class="note">Increase OA when >800 ppm</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="hvac-alarms" class="tab-pane">
+    <div class="info-banner">⚠️ All alarms must be logged in the SCADA alarm management system with time, operator ID, action taken, and resolution time.</div>
+    <table class="data-table">
+      <thead><tr><th>ALARM DESCRIPTION</th><th>TRIGGER VALUE</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Zone Temp High</td><td class="val-alarm">&gt; 26°C</td><td><span class="tag alarm">CRITICAL</span></td><td>Check AHU running status, CHW valve, damper positions. Escalate to engineer if not resolved in 10 min.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Zone Temp High Warning</td><td class="val-warn">&gt; 24.5°C</td><td><span class="tag warn">WARNING</span></td><td>Verify AHU operation; check CHW supply temperature; investigate zone load.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Zone Temp Low</td><td class="val-alarm">&lt; 19°C</td><td><span class="tag alarm">CRITICAL</span></td><td>Check CHW valve (may be stuck open), verify SAT setpoint, reduce cooling output.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">AHU Fan Failure</td><td class="val-alarm">Run status = OFF when commanded ON</td><td><span class="tag alarm">CRITICAL</span></td><td>Check VFD fault, circuit breaker, overload relay. Start standby unit if available. Call maintenance immediately.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Supply Air Temp High</td><td class="val-warn">&gt; 25°C</td><td><span class="tag warn">WARNING</span></td><td>Check CHW valve modulation, CHW supply temp from plant, filter condition.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Supply Air Temp Low</td><td class="val-warn">&lt; 14°C</td><td><span class="tag warn">WARNING</span></td><td>Reduce CHW flow, check mixing damper, verify SAT sensor calibration.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Filter High DP (Dirty)</td><td class="val-alarm">&gt; 250 Pa (G4), &gt; 350 Pa (F7)</td><td><span class="tag alarm">CRITICAL</span></td><td>Raise work order for immediate filter replacement. Notify maintenance supervisor.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Humidity High</td><td class="val-warn">&gt; 70% RH</td><td><span class="tag warn">WARNING</span></td><td>Verify humidity sensor, check dehumidification operation, inspect for water leaks.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Humidity Low</td><td class="val-warn">&lt; 35% RH</td><td><span class="tag warn">WARNING</span></td><td>Check humidifier operation (if fitted); verify sensor calibration.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Smoke Damper Closed (not in fire mode)</td><td class="val-alarm">Closed feedback without fire command</td><td><span class="tag critical">EMERGENCY</span></td><td>Do NOT re-open without fire brigade clearance. Notify Fire Safety Officer immediately.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">CO2 High</td><td class="val-warn">&gt; 1000 ppm</td><td><span class="tag warn">WARNING</span></td><td>Increase outdoor air fraction, check DCV sensor, verify occupancy levels.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Low Duct Static Pressure</td><td class="val-alarm">&lt; 150 Pa</td><td><span class="tag alarm">CRITICAL</span></td><td>Check fan status, check for duct leakage, verify VFD setpoint.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="hvac-setpoints" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>SETPOINT</th><th>DEADBAND</th><th>UNIT</th><th>CHANGE AUTHORITY</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Zone Temperature Setpoint</td><td class="val-set">22.0</td><td class="val-normal">±1.0</td><td class="val-unit">°C</td><td>Duty Engineer written approval</td></tr>
+        <tr><td class="param-name">Supply Air Temperature Setpoint</td><td class="val-set">20.0</td><td class="val-normal">±0.5</td><td class="val-unit">°C</td><td>Duty Engineer written approval</td></tr>
+        <tr><td class="param-name">Zone Humidity Setpoint</td><td class="val-set">55</td><td class="val-normal">±5</td><td class="val-unit">%RH</td><td>Duty Engineer written approval</td></tr>
+        <tr><td class="param-name">Duct Static Pressure Setpoint</td><td class="val-set">300</td><td class="val-normal">±50</td><td class="val-unit">Pa</td><td>Duty Engineer written approval</td></tr>
+        <tr><td class="param-name">Min. Outdoor Air Fraction</td><td class="val-set">15</td><td class="val-normal">—</td><td class="val-unit">%</td><td>Engineering Manager approval required</td></tr>
+        <tr><td class="param-name">CO2-based OA Reset (start)</td><td class="val-set">800</td><td class="val-normal">—</td><td class="val-unit">ppm</td><td>BMS default — do not change</td></tr>
+        <tr><td class="param-name">CHW Valve Minimum Position</td><td class="val-set">5</td><td class="val-normal">—</td><td class="val-unit">%</td><td>Vendor commissioning — do not change</td></tr>
+        <tr><td class="param-name">Night Setback Temperature</td><td class="val-set">25.0</td><td class="val-normal">±1.0</td><td class="val-unit">°C</td><td>Duty Engineer approval</td></tr>
+        <tr><td class="param-name">Pre-cool Start Time (summer)</td><td class="val-set">04:30</td><td class="val-normal">—</td><td class="val-unit">AST</td><td>Seasonal adjustment by engineer</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="hvac-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>⏱ HOURLY CHECKS</h4>
+      <ul class="checklist" id="hvac-checklist-hourly">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Scan all zone temperatures across all concourses and departure halls</div><span class="freq">Hourly</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all AHU supply and return air temperatures vs. setpoints</div><span class="freq">Hourly</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check duct static pressures are within normal range (200–400 Pa)</div><span class="freq">Hourly</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Review active alarm list; acknowledge and action any new HVAC alarms</div><span class="freq">Hourly</span></li>
+      </ul>
+    </div>
+    <div class="checklist-section">
+      <h4>☀️ DAILY CHECKS (Each Shift)</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all AHUs in service are in RUN mode and no fault status is present</div><span class="freq">Daily</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check filter differential pressures on all AHUs; raise WO for any >200 Pa</div><span class="freq">Daily</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify humidity levels across all zones are within 45–65% RH</div><span class="freq">Daily</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check CO2 levels in occupied areas; verify DCV is operating correctly</div><span class="freq">Daily</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify outdoor air intakes are open and outdoor air dampers are not stuck</div><span class="freq">Daily</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Confirm all fire/smoke dampers show OPEN status (unless in fire mode)</div><span class="freq">Daily</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Log CHW supply temperature to AHU coils and verify adequate cooling capacity</div><span class="freq">Daily</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Review energy trends; flag any unusual consumption spikes to engineer</div><span class="freq">Daily</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · HVAC & BMS</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ DISTRICT COOLING -->
+<section id="sec-district" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon blue">❄️</div>
+      <div><h1>DISTRICT COOLING & CHILLER PLANTS</h1><div class="ph-sub">Centralized Cooling Supply — Qatar Cool / On-site Chiller Plants</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card ok"><div class="kc-label">CHWS Temp</div><div class="kc-value">6.5°C</div><div class="kc-unit">SP: 6.0°C</div></div>
+    <div class="kpi-card ok"><div class="kc-label">CHWR Temp</div><div class="kc-value">13.2°C</div><div class="kc-unit">Normal: 12–14°C</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Delta-T</div><div class="kc-value">6.7°C</div><div class="kc-unit">Target: ≥6°C</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Flow Rate</div><div class="kc-value">1,240 L/s</div><div class="kc-unit">Design: 1,200 L/s</div></div>
+    <div class="kpi-card ok"><div class="kc-label">System Pressure</div><div class="kc-value">8.2 bar</div><div class="kc-unit">Normal: 7–10 bar</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Cooling Load</div><div class="kc-value">72%</div><div class="kc-unit">Design: 100% at peak</div></div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'dc-overview')">Overview</button>
+    <button class="tab-btn" onclick="switchTab(this,'dc-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'dc-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'dc-setpoints')">Setpoints</button>
+    <button class="tab-btn" onclick="switchTab(this,'dc-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="dc-overview" class="tab-pane active">
+    <div class="grid-2">
+      <div class="info-card">
+        <h3>SYSTEM DESCRIPTION</h3>
+        <p>HIA's cooling is supplied by <strong style="color:var(--text)">Qatar Cool</strong> district cooling network and supplemented by on-site chiller plants. The primary chilled water supply (CHWS) enters the terminal at 6°C and returns at ~13°C. Secondary distribution pumps distribute CHW to AHUs, FCUs, and process cooling loads across all buildings. The SCADA system monitors the heat exchanger stations, secondary pumps, and all CHW circuits.</p>
+      </div>
+      <div class="info-card">
+        <h3>WHAT TO MONITOR ALWAYS</h3>
+        <ul>
+          <li>Primary CHWS/CHWR temperatures at all energy transfer stations (ETS)</li>
+          <li>Secondary loop flow rates, differential pressure, and pump status</li>
+          <li>Delta-T across the ETS heat exchangers (must be ≥6°C)</li>
+          <li>Secondary pump VFD speed and differential pressure setpoints</li>
+          <li>Expansion vessel pressure and system pressurization unit status</li>
+          <li>Strainer differential pressures (clean vs. dirty)</li>
+          <li>All air vents and drain valves (ensure closed)</li>
+          <li>Qatar Cool supply interruption notifications (check communications)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="dc-params" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Primary CHWS Temperature (from Qatar Cool)</td><td class="val-normal">5.0 – 7.0</td><td class="val-unit">°C</td><td class="note">Qatar Cool design supply: 5.5°C</td></tr>
+        <tr><td class="param-name">Primary CHWR Temperature</td><td class="val-normal">11.0 – 14.0</td><td class="val-unit">°C</td><td class="note">Target ΔT ≥ 6°C to maximize efficiency</td></tr>
+        <tr><td class="param-name">Secondary CHWS Temperature</td><td class="val-normal">6.0 – 8.0</td><td class="val-unit">°C</td><td class="note">After heat exchanger / blending valve</td></tr>
+        <tr><td class="param-name">Secondary CHWR Temperature</td><td class="val-normal">12.0 – 14.5</td><td class="val-unit">°C</td><td class="note">Loading-dependent</td></tr>
+        <tr><td class="param-name">ETS Heat Exchanger Delta-T</td><td class="val-normal">≥ 6.0</td><td class="val-unit">°C</td><td class="note">Low ΔT syndrome: investigate coil fouling</td></tr>
+        <tr><td class="param-name">Secondary Pump Differential Pressure</td><td class="val-normal">2.0 – 4.5</td><td class="val-unit">bar</td><td class="note">Adjust with VFD to maintain DP setpoint</td></tr>
+        <tr><td class="param-name">System Static Pressure</td><td class="val-normal">7.0 – 10.0</td><td class="val-unit">bar</td><td class="note">At low point in the system</td></tr>
+        <tr><td class="param-name">Expansion Vessel Pressure</td><td class="val-normal">1.5 – 3.0</td><td class="val-unit">bar</td><td class="note">Pre-charge: 1.5 bar</td></tr>
+        <tr><td class="param-name">Strainer Differential Pressure</td><td class="val-normal">0 – 0.5</td><td class="val-unit">bar</td><td class="note">Clean = 0.1 bar; Dirty alarm at >0.8 bar</td></tr>
+        <tr><td class="param-name">Secondary Flow Rate (system)</td><td class="val-normal">1,000 – 1,500</td><td class="val-unit">L/s</td><td class="note">Design peak: 1,600 L/s (summer)</td></tr>
+        <tr><td class="param-name">On-site Chiller COP</td><td class="val-normal">4.5 – 6.5</td><td class="val-unit">—</td><td class="note">Investigate if COP drops below 4.0</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="dc-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM DESCRIPTION</th><th>TRIGGER VALUE</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">CHWS Temp High</td><td class="val-alarm">&gt; 9°C (secondary)</td><td><span class="tag alarm">CRITICAL</span></td><td>Immediately contact Qatar Cool. Check HX plate condition, CHW valve positions. Alert Duty Engineer. Monitor zone temps closely.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">CHWS Temp Warning</td><td class="val-warn">&gt; 8°C</td><td><span class="tag warn">WARNING</span></td><td>Monitor trend, verify Qatar Cool is supplying design temperature, check secondary pump operation.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Low Delta-T Syndrome</td><td class="val-alarm">ΔT &lt; 4°C</td><td><span class="tag alarm">CRITICAL</span></td><td>Indicates coil fouling or bypass issues. Notify engineer, check coil positions, review terminal unit controls.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Secondary Pump Failure</td><td class="val-alarm">Run status = 0 (commanded ON)</td><td><span class="tag alarm">CRITICAL</span></td><td>Start standby pump immediately. Notify mechanical maintenance. Monitor CHW flow and system pressure.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Low System Pressure</td><td class="val-warn">&lt; 6.0 bar</td><td><span class="tag warn">WARNING</span></td><td>Check pressurization unit, expansion vessel, and system for leaks. Notify engineer.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Very Low System Pressure</td><td class="val-alarm">&lt; 4.5 bar</td><td><span class="tag alarm">CRITICAL</span></td><td>Isolate and investigate for major leak. Initiate pressurization. Notify Duty Engineer immediately.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Strainer High DP</td><td class="val-warn">&gt; 0.8 bar</td><td><span class="tag warn">WARNING</span></td><td>Raise work order for strainer cleaning. Switch to standby strainer if available.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Qatar Cool Supply Interruption</td><td class="val-alarm">Flow = 0 or supply temp &gt; 10°C</td><td><span class="tag critical">EMERGENCY</span></td><td>Contact Qatar Cool emergency line immediately. Start on-site standby chillers. Notify Airport Engineering Director.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="dc-setpoints" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>SETPOINT</th><th>UNIT</th><th>CHANGE AUTHORITY</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Secondary CHWS Temperature SP</td><td class="val-set">6.5</td><td class="val-unit">°C</td><td>Duty Engineer approval</td></tr>
+        <tr><td class="param-name">Secondary Pump DP Setpoint</td><td class="val-set">3.0</td><td class="val-unit">bar</td><td>Duty Engineer approval</td></tr>
+        <tr><td class="param-name">Pressurization Unit Setpoint</td><td class="val-set">8.5</td><td class="val-unit">bar</td><td>Engineering Manager approval</td></tr>
+        <tr><td class="param-name">Min. Flow Rate (night setback)</td><td class="val-set">400</td><td class="val-unit">L/s</td><td>Duty Engineer approval</td></tr>
+        <tr><td class="param-name">Bypass Valve Position (normal)</td><td class="val-set">0</td><td class="val-unit">% open</td><td>Do not adjust without engineer</td></tr>
+        <tr><td class="param-name">On-site Chiller CHWS SP (backup)</td><td class="val-set">6.0</td><td class="val-unit">°C</td><td>Engineering Manager approval</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="dc-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>☀️ EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Record primary CHWS/CHWR temperatures and flow rates from Qatar Cool ETS meters</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check secondary loop ΔT and flag if below 5°C (investigate low ΔT syndrome)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all secondary distribution pumps are running; check VFD % and motor amperage</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Confirm system static pressure is 7–10 bar; verify pressurization unit is in auto</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check all strainer differential pressures; raise WO for any showing >0.8 bar</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Monitor cooling load trend — report peaks exceeding 90% of design capacity to engineer</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify on-site standby chillers are in AUTO-STANDBY mode and ready to start</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · DISTRICT COOLING</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ ELECTRICAL -->
+<section id="sec-electrical" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon amber">⚡</div>
+      <div><h1>ELECTRICAL POWER DISTRIBUTION & BACKUP</h1><div class="ph-sub">HV/LV Systems, MSBs, ATS, Distribution Boards</div></div>
+    </div>
+    <span class="status-badge monitoring"><span class="dot amber" style="animation:pulse 1.5s infinite"></span> 1 Warning Active</span>
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card ok"><div class="kc-label">Grid Supply (HV)</div><div class="kc-value">11kV</div><div class="kc-unit">Kahramaa Grid</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Bus Voltage (LV)</div><div class="kc-value">398V</div><div class="kc-unit">Normal: 380–415V</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Frequency</div><div class="kc-value">50.0Hz</div><div class="kc-unit">Normal: 49.5–50.5</div></div>
+    <div class="kpi-card ok"><div class="kc-label">Power Factor</div><div class="kc-value">0.96</div><div class="kc-unit">Target: ≥0.95</div></div>
+    <div class="kpi-card warn"><div class="kc-label">MSB-C Load</div><div class="kc-value">87%</div><div class="kc-unit">Warning: >85%</div></div>
+    <div class="kpi-card ok"><div class="kc-label">ATS Status</div><div class="kc-value">NORMAL</div><div class="kc-unit">Grid Position</div></div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'elec-overview')">Overview</button>
+    <button class="tab-btn" onclick="switchTab(this,'elec-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'elec-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'elec-setpoints')">Setpoints</button>
+    <button class="tab-btn" onclick="switchTab(this,'elec-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="elec-overview" class="tab-pane active">
+    <div class="grid-2">
+      <div class="info-card">
+        <h3>SYSTEM DESCRIPTION</h3>
+        <p>HIA receives HV power from <strong style="color:var(--text)">Kahramaa</strong> (Qatar General Electricity & Water Corp) at 11kV via multiple HV incomer feeders. Step-down transformers supply the Main Switchboards (MSBs) at 415V/240V. Critical loads are backed by diesel generators via Automatic Transfer Switches (ATS). The SCADA system monitors all MSBs, sub-distribution boards, incoming feeders, transformer temperatures, and ATS positions across the entire airport campus.</p>
+      </div>
+      <div class="info-card">
+        <h3>WHAT TO MONITOR ALWAYS</h3>
+        <ul>
+          <li>All HV incomer feeder voltages and currents (11kV system)</li>
+          <li>LV bus voltages across all MSBs (380–415V three-phase)</li>
+          <li>Frequency (49.5–50.5 Hz) — trip at 49.0 or 51.0 Hz</li>
+          <li>Power factor across major loads (target ≥ 0.95)</li>
+          <li>Transformer winding temperatures (oil/dry type)</li>
+          <li>Load percentages on all MSBs and distribution boards</li>
+          <li>ATS positions (NORMAL/BYPASS/GENERATOR)</li>
+          <li>Earth fault indicators on all distribution boards</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="elec-params" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">HV Incomer Voltage</td><td class="val-normal">10.5 – 11.5 kV</td><td class="val-unit">kV</td><td class="note">±5% of nominal 11 kV</td></tr>
+        <tr><td class="param-name">LV Bus Voltage (3-phase)</td><td class="val-normal">380 – 415</td><td class="val-unit">V</td><td class="note">Nominal 400V ±5%</td></tr>
+        <tr><td class="param-name">Phase-to-Neutral Voltage</td><td class="val-normal">220 – 240</td><td class="val-unit">V</td><td class="note">230V nominal</td></tr>
+        <tr><td class="param-name">Frequency</td><td class="val-normal">49.5 – 50.5</td><td class="val-unit">Hz</td><td class="note">Qatar grid: 50 Hz nominal</td></tr>
+        <tr><td class="param-name">Power Factor</td><td class="val-normal">0.92 – 1.00</td><td class="val-unit">PF</td><td class="note">Lagging; PFC capacitors auto-switch</td></tr>
+        <tr><td class="param-name">Total Harmonic Distortion (THD)</td><td class="val-normal">0 – 5</td><td class="val-unit">%</td><td class="note">IEEE 519 limit: 5% at PCC</td></tr>
+        <tr><td class="param-name">MSB Load (percentage)</td><td class="val-normal">40 – 80</td><td class="val-unit">%</td><td class="note">Design at 80%; alarm at 85%</td></tr>
+        <tr><td class="param-name">Transformer Oil Temp (ONAN)</td><td class="val-normal">40 – 75</td><td class="val-unit">°C</td><td class="note">Alarm at 85°C; trip at 95°C</td></tr>
+        <tr><td class="param-name">Transformer Winding Temp (Dry)</td><td class="val-normal">40 – 100</td><td class="val-unit">°C</td><td class="note">Alarm at 120°C; trip at 140°C</td></tr>
+        <tr><td class="param-name">Phase Imbalance</td><td class="val-normal">0 – 3</td><td class="val-unit">%</td><td class="note">Voltage unbalance per NEMA MG-1</td></tr>
+        <tr><td class="param-name">Earth Leakage Current</td><td class="val-normal">0 – 30</td><td class="val-unit">mA</td><td class="note">Alarm at 100 mA (RCCB threshold)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="elec-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM DESCRIPTION</th><th>TRIGGER VALUE</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Mains Supply Failure</td><td class="val-alarm">HV Incomer voltage = 0</td><td><span class="tag critical">EMERGENCY</span></td><td>IMMEDIATELY verify ATS transfer to generator. Contact Kahramaa fault line. Notify Duty Electrical Engineer. Monitor all critical loads.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">LV Under-voltage</td><td class="val-alarm">&lt; 360V</td><td><span class="tag alarm">CRITICAL</span></td><td>Check HV supply, transformer tap settings. Notify electrical engineer. Monitor sensitive equipment.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">LV Over-voltage</td><td class="val-alarm">&gt; 440V</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify Kahramaa and electrical engineer immediately. Equipment may be at risk of damage.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Frequency Out of Range</td><td class="val-alarm">&lt; 49.0 Hz or &gt; 51.0 Hz</td><td><span class="tag alarm">CRITICAL</span></td><td>Contact Kahramaa. Verify generator frequency if on backup. Notify engineer.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">MSB Overload Warning</td><td class="val-warn">Load &gt; 85%</td><td><span class="tag warn">WARNING</span></td><td>Notify electrical engineer. Identify loads to shed if approaching 90%. Log all non-critical loads.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">MSB Overload Critical</td><td class="val-alarm">Load &gt; 95%</td><td><span class="tag alarm">CRITICAL</span></td><td>Immediately notify engineer. Initiate load shedding protocol. Protect critical aviation loads.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Transformer High Temp</td><td class="val-warn">&gt; 85°C (oil) / 120°C (dry)</td><td><span class="tag warn">WARNING</span></td><td>Check cooling fans/ONAF, ventilation. Notify engineer. Reduce load if possible.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Transformer Trip Temp</td><td class="val-alarm">&gt; 95°C (oil) / 140°C (dry)</td><td><span class="tag alarm">CRITICAL</span></td><td>Transformer protection may have tripped. Switch to standby transformer. Notify engineer immediately.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Low Power Factor</td><td class="val-warn">&lt; 0.90</td><td><span class="tag warn">WARNING</span></td><td>Check PFC capacitor bank status. Verify capacitor switching is in AUTO. Notify engineer.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Earth Fault</td><td class="val-alarm">Earth leakage &gt; 100 mA</td><td><span class="tag alarm">CRITICAL</span></td><td>Identify faulted circuit. Isolate under PTW. Notify electrical engineer. Do not re-energize without investigation.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="elec-setpoints" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>SETPOINT / THRESHOLD</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Under-voltage Relay Trip</td><td class="val-set">360</td><td class="val-unit">V</td><td>Factory set — do not adjust</td></tr>
+        <tr><td class="param-name">Over-voltage Relay Trip</td><td class="val-set">440</td><td class="val-unit">V</td><td>Factory set — do not adjust</td></tr>
+        <tr><td class="param-name">Under-frequency Relay Trip</td><td class="val-set">49.0</td><td class="val-unit">Hz</td><td>Factory set — do not adjust</td></tr>
+        <tr><td class="param-name">Over-frequency Relay Trip</td><td class="val-set">51.0</td><td class="val-unit">Hz</td><td>Factory set — do not adjust</td></tr>
+        <tr><td class="param-name">ATS Transfer Delay (utility loss)</td><td class="val-set">5</td><td class="val-unit">sec</td><td>Time before generator start command</td></tr>
+        <tr><td class="param-name">ATS Transfer (generator stable)</td><td class="val-set">10</td><td class="val-unit">sec</td><td>Run-up time before load transfer</td></tr>
+        <tr><td class="param-name">PFC Capacitor Bank Switch-in</td><td class="val-set">0.92</td><td class="val-unit">PF lag</td><td>Auto capacitor bank control</td></tr>
+        <tr><td class="param-name">MSB Load Warning Alarm</td><td class="val-set">85</td><td class="val-unit">%</td><td>Adjustable with Electrical Engineer approval</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="elec-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>⚡ EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Record all MSB voltages, currents, frequency, and power factor in the log sheet</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check transformer temperatures (oil/dry-type); verify cooling fans are operating</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify ATS position (should show NORMAL/UTILITY supply)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check earth fault indicators across all distribution boards</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify power factor is ≥0.95 on all MSBs; confirm PFC capacitors in AUTO</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Log total airport power consumption (kW) and compare to previous shift baseline</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check HV protection relay status on all incomer feeders — no faults flagged</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · ELECTRICAL POWER</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ GENERATORS & FUEL -->
+<section id="sec-generator" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon amber">🔋</div>
+      <div><h1>GENERATORS & FUEL MANAGEMENT</h1><div class="ph-sub">Standby Diesel Generator Sets — Emergency & Backup Power</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Standby Ready</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'gen-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'gen-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'gen-setpoints')">Setpoints</button>
+    <button class="tab-btn" onclick="switchTab(this,'gen-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="gen-params" class="tab-pane active">
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="info-card">
+        <h3>WHAT TO MONITOR ALWAYS</h3>
+        <ul>
+          <li>Generator status (AUTO-STANDBY / RUNNING / FAULT)</li>
+          <li>Fuel tank levels — all day tanks and bulk fuel tanks</li>
+          <li>Engine coolant temperature (when running)</li>
+          <li>Engine oil pressure (when running)</li>
+          <li>Battery charger voltage (start batteries)</li>
+          <li>Generator output voltage, frequency, load %</li>
+          <li>Fuel transfer pump status and day tank auto-fill</li>
+          <li>Fuel leak detection alarms at generator rooms</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>GENERATOR OPERATING MODES</h3>
+        <ul>
+          <li><strong style="color:var(--ok)">AUTO:</strong> Generator will auto-start on mains failure (normal operating mode)</li>
+          <li><strong style="color:var(--info)">MANUAL:</strong> Operator-initiated start only — used during testing/maintenance</li>
+          <li><strong style="color:var(--alarm)">OFF:</strong> Generator locked out — only authorized under PTW</li>
+          <li>Always confirm generators are in AUTO before end of shift</li>
+        </ul>
+      </div>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Output Voltage (3-phase)</td><td class="val-normal">395 – 415</td><td class="val-unit">V</td><td class="note">Must match grid: 400V ±2.5%</td></tr>
+        <tr><td class="param-name">Output Frequency</td><td class="val-normal">49.5 – 50.5</td><td class="val-unit">Hz</td><td class="note">Governor maintains 50 Hz</td></tr>
+        <tr><td class="param-name">Generator Load (running)</td><td class="val-normal">0 – 80</td><td class="val-unit">%</td><td class="note">Design: 80% rated kVA continuous</td></tr>
+        <tr><td class="param-name">Engine Oil Pressure</td><td class="val-normal">40 – 80</td><td class="val-unit">psi</td><td class="note">At operating temperature</td></tr>
+        <tr><td class="param-name">Engine Coolant Temperature</td><td class="val-normal">75 – 95</td><td class="val-unit">°C</td><td class="note">Thermostat opens at ~80°C</td></tr>
+        <tr><td class="param-name">Exhaust Temperature</td><td class="val-normal">350 – 550</td><td class="val-unit">°C</td><td class="note">Measured at turbocharger outlet</td></tr>
+        <tr><td class="param-name">Fuel Day Tank Level</td><td class="val-normal">75 – 100</td><td class="val-unit">%</td><td class="note">Auto-fill starts at 50%; alarm at 25%</td></tr>
+        <tr><td class="param-name">Fuel Bulk Tank Level</td><td class="val-normal">50 – 100</td><td class="val-unit">%</td><td class="note">Min operational reserve: 48 hrs at full load</td></tr>
+        <tr><td class="param-name">Battery Charger Voltage</td><td class="val-normal">13.5 – 14.4</td><td class="val-unit">V DC</td><td class="note">24V DC system: 27.0–28.8V</td></tr>
+        <tr><td class="param-name">Start Battery Voltage</td><td class="val-normal">24.0 – 29.0</td><td class="val-unit">V DC</td><td class="note">24V bank; alarm below 22V</td></tr>
+        <tr><td class="param-name">Cranking Amps</td><td class="val-normal">Per generator spec</td><td class="val-unit">A</td><td class="note">Engine must start within 3 cranks</td></tr>
+        <tr><td class="param-name">Fuel Consumption (at 100% load)</td><td class="val-normal">Per vendor datasheet</td><td class="val-unit">L/hr</td><td class="note">Use for fuel endurance calculations</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="gen-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM DESCRIPTION</th><th>TRIGGER VALUE</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Generator Fail to Start</td><td class="val-alarm">No start within 10 sec of command</td><td><span class="tag critical">EMERGENCY</span></td><td>Attempt manual start. Notify Duty Engineer immediately. Check start batteries, fuel supply, control panel faults. Other critical loads may be at risk.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Low Oil Pressure Shutdown</td><td class="val-alarm">&lt; 25 psi (engine protection trip)</td><td><span class="tag alarm">CRITICAL</span></td><td>Engine has shut down for protection. DO NOT restart without engineer inspection. Notify mechanical maintenance immediately.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">High Coolant Temperature Shutdown</td><td class="val-alarm">&gt; 100°C</td><td><span class="tag alarm">CRITICAL</span></td><td>Engine has shut down for protection. Check coolant level, radiator, cooling fan. Notify mechanical engineer.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Low Fuel Day Tank</td><td class="val-warn">&lt; 25%</td><td><span class="tag warn">WARNING</span></td><td>Initiate fuel transfer from bulk tank. Contact fuel management team. Log current consumption rate.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Low Fuel Day Tank Critical</td><td class="val-alarm">&lt; 10%</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify Duty Engineer immediately. Arrange emergency fuel delivery if bulk tank also low. Calculate fuel endurance.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Low Start Battery</td><td class="val-warn">&lt; 22V DC</td><td><span class="tag warn">WARNING</span></td><td>Check battery charger output, verify charger on mains. Notify electrical team for battery inspection.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Generator Overload Warning</td><td class="val-warn">&gt; 85% rated load</td><td><span class="tag warn">WARNING</span></td><td>Initiate non-critical load shedding. Notify engineer of load vs. generator capacity.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Fuel Leak Detected</td><td class="val-warn">Fuel leak sensor = ALARM</td><td><span class="tag warn">WARNING</span></td><td>Notify facilities and health & safety team. Isolate fuel supply if safe to do so. Do not operate electrical equipment near leak.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="gen-setpoints" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>SETPOINT</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Output Voltage Setpoint</td><td class="val-set">400</td><td class="val-unit">V</td><td>AVR set — do not change without engineer</td></tr>
+        <tr><td class="param-name">Output Frequency Setpoint</td><td class="val-set">50.0</td><td class="val-unit">Hz</td><td>Governor set — do not change without engineer</td></tr>
+        <tr><td class="param-name">ATS Transfer Delay</td><td class="val-set">5</td><td class="val-unit">sec</td><td>After mains failure detection</td></tr>
+        <tr><td class="param-name">Generator Run-up (load transfer)</td><td class="val-set">10</td><td class="val-unit">sec</td><td>Stabilization before load transfer</td></tr>
+        <tr><td class="param-name">Day Tank Auto-fill Start Level</td><td class="val-set">50</td><td class="val-unit">%</td><td>Transfer pump starts automatically</td></tr>
+        <tr><td class="param-name">Day Tank Auto-fill Stop Level</td><td class="val-set">90</td><td class="val-unit">%</td><td>Transfer pump stops automatically</td></tr>
+        <tr><td class="param-name">Monthly Test Run Duration</td><td class="val-set">30</td><td class="val-unit">min</td><td>Minimum loaded test per BS 7671 / IEC</td></tr>
+        <tr><td class="param-name">Weekly No-load Test Duration</td><td class="val-set">10</td><td class="val-unit">min</td><td>Engine warm-up test — log fuel consumption</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="gen-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>🔋 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify ALL generators are in AUTO-STANDBY mode (not MANUAL or OFF)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Record fuel levels for all day tanks and bulk storage tanks</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check start battery charger output voltage on all generator batteries</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify ATS positions are showing NORMAL (utility/grid supply)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check fuel transfer pump status — day tank levels should auto-refill</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify no active fault alarms on any generator control panels</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Confirm fuel leak detection sensors show no active alarms</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+    <div class="checklist-section">
+      <h4>📅 WEEKLY</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Schedule and perform 10-minute no-load test run on all standby generators</div><span class="freq">Weekly</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check and log engine oil level during test run</div><span class="freq">Weekly</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify ATS auto-transfer under simulated mains failure (with engineering supervision)</div><span class="freq">Monthly</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · GENERATORS & FUEL</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ UPS -->
+<section id="sec-ups" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon green">🔌</div>
+      <div><h1>UPS & CRITICAL POWER SYSTEMS</h1><div class="ph-sub">Uninterruptible Power Supply — IT, SCADA, Aviation Critical Loads</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'ups-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'ups-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'ups-setpoints')">Setpoints</button>
+    <button class="tab-btn" onclick="switchTab(this,'ups-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="ups-params" class="tab-pane active">
+    <div class="info-card" style="margin-bottom:16px">
+      <h3>WHAT TO MONITOR ALWAYS</h3>
+      <ul>
+        <li>UPS operating mode (Normal / Eco / Battery / Bypass)</li>
+        <li>Output voltage and output frequency stability</li>
+        <li>Battery state of charge (SoC%) and estimated runtime</li>
+        <li>UPS load percentage (critical if >80%)</li>
+        <li>Battery room temperature (high temp reduces battery life)</li>
+        <li>Battery string voltage and individual block voltages (where monitored)</li>
+        <li>Charger status and float/boost charge mode</li>
+        <li>UPS bypass status (should be OFF during normal operation)</li>
+      </ul>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">UPS Input Voltage</td><td class="val-normal">380 – 415</td><td class="val-unit">V AC</td><td class="note">From dedicated UPS incomer feeder</td></tr>
+        <tr><td class="param-name">UPS Output Voltage</td><td class="val-normal">220 – 240</td><td class="val-unit">V AC</td><td class="note">±1% regulation in online double-conversion</td></tr>
+        <tr><td class="param-name">UPS Output Frequency</td><td class="val-normal">49.8 – 50.2</td><td class="val-unit">Hz</td><td class="note">Tightly regulated in online mode</td></tr>
+        <tr><td class="param-name">UPS Load (%)</td><td class="val-normal">20 – 75</td><td class="val-unit">%</td><td class="note">Design at 75%; alarm at 80%</td></tr>
+        <tr><td class="param-name">Battery State of Charge</td><td class="val-normal">90 – 100</td><td class="val-unit">%</td><td class="note">Must be fully charged in standby</td></tr>
+        <tr><td class="param-name">Battery Autonomy (at 100% load)</td><td class="val-normal">≥ 15</td><td class="val-unit">min</td><td class="note">Minimum design: 15 min; airport critical: 30 min</td></tr>
+        <tr><td class="param-name">Battery String Voltage (48V system)</td><td class="val-normal">50 – 56</td><td class="val-unit">V DC</td><td class="note">Float charge ~54.6V; discharge end: 42V</td></tr>
+        <tr><td class="param-name">Battery Room Temperature</td><td class="val-normal">20 – 25</td><td class="val-unit">°C</td><td class="note">Every +10°C halves battery life; alarm at 30°C</td></tr>
+        <tr><td class="param-name">Charger Output Current</td><td class="val-normal">Per UPS spec</td><td class="val-unit">A</td><td class="note">Float mode = low current; Boost = higher current</td></tr>
+        <tr><td class="param-name">Transfer Time (to battery)</td><td class="val-normal">0</td><td class="val-unit">ms</td><td class="note">Online double-conversion = 0 ms transfer</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="ups-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER VALUE</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">UPS on Battery (mains loss)</td><td class="val-alarm">Mode = BATTERY</td><td><span class="tag alarm">CRITICAL</span></td><td>Confirm mains status. Notify electrical engineer immediately. Monitor battery runtime. Prepare for controlled shutdown if runtime < 5 min.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Battery Low — Critical</td><td class="val-alarm">SoC &lt; 20% or runtime &lt; 5 min</td><td><span class="tag critical">EMERGENCY</span></td><td>Initiate controlled shutdown of non-critical loads immediately. Contact engineer. Alert IT and aviation operations teams.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Battery Low — Warning</td><td class="val-warn">SoC &lt; 50%</td><td><span class="tag warn">WARNING</span></td><td>Monitor closely. Verify charger is operating. Check mains supply to UPS. Notify engineer.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">UPS on Bypass</td><td class="val-alarm">Mode = BYPASS</td><td><span class="tag alarm">CRITICAL</span></td><td>Critical loads are now unprotected from mains disturbances. Investigate cause of bypass. Notify Duty Engineer immediately. Do not leave in bypass mode.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">UPS Overload</td><td class="val-alarm">Load &gt; 90%</td><td><span class="tag alarm">CRITICAL</span></td><td>Shed non-critical loads. Notify engineer. UPS may transfer to bypass at 100% overload.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Battery Room High Temp</td><td class="val-warn">&gt; 30°C</td><td><span class="tag warn">WARNING</span></td><td>Check battery room HVAC. Increase ventilation. Notify engineer. High temperatures accelerate battery degradation.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Battery Fault / Cell Failure</td><td class="val-warn">Individual cell voltage fault</td><td><span class="tag warn">WARNING</span></td><td>Notify electrical engineer for battery inspection and testing. Check battery age (replace if >4 years old or showing degradation).</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Charger Fault</td><td class="val-warn">Charger output = 0</td><td><span class="tag warn">WARNING</span></td><td>Battery is discharging without recharging. Notify engineer immediately. Check charger fuses and input supply.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="ups-setpoints" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>SETPOINT</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">UPS Output Voltage SP</td><td class="val-set">230</td><td class="val-unit">V AC</td><td>Set by vendor — do not change</td></tr>
+        <tr><td class="param-name">UPS Output Frequency SP</td><td class="val-set">50.0</td><td class="val-unit">Hz</td><td>Set by vendor — do not change</td></tr>
+        <tr><td class="param-name">Battery Float Charge Voltage</td><td class="val-set">54.6 (for 48V system)</td><td class="val-unit">V DC</td><td>Per battery manufacturer datasheet</td></tr>
+        <tr><td class="param-name">Overload Alarm Setpoint</td><td class="val-set">80</td><td class="val-unit">%</td><td>Adjustable — requires engineer approval</td></tr>
+        <tr><td class="param-name">Low Battery Alarm (SoC)</td><td class="val-set">30</td><td class="val-unit">%</td><td>Warning threshold</td></tr>
+        <tr><td class="param-name">Battery Room Temp Alarm</td><td class="val-set">30</td><td class="val-unit">°C</td><td>Via BMS temperature sensor</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="ups-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>🔌 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all critical UPS units are in ONLINE / NORMAL mode (not Battery or Bypass)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Record battery state of charge % and estimated runtime for all UPS systems</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check UPS load % — ensure no unit is operating above 75%</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify battery room temperatures are 20–25°C; check dedicated HVAC is running</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check charger status — all batteries should be on float charge</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify UPS bypass circuit-breakers are in OPEN position (no bypass)</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · UPS & CRITICAL POWER</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ FIRE -->
+<section id="sec-fire" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon red">🔥</div>
+      <div><h1>FIRE ALARM & SUPPRESSION SYSTEMS</h1><div class="ph-sub">FACP / VESDA / Sprinkler / Gas Suppression / Smoke Control</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> All Zones Normal</span>
+  </div>
+
+  <div class="warn-banner">🚨 FIRE SYSTEM ALARMS ARE ALWAYS PRIORITY 1. Any confirmed fire alarm must trigger immediate notification to Qatar Civil Defence (999) and Airport Security Operations Centre. Do not reset without Fire Safety Officer authorization.</div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'fire-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'fire-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'fire-setpoints')">Setpoints</button>
+    <button class="tab-btn" onclick="switchTab(this,'fire-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="fire-params" class="tab-pane active">
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="info-card">
+        <h3>WHAT TO MONITOR ALWAYS</h3>
+        <ul>
+          <li>All FACP (Fire Alarm Control Panel) zone status — must show NORMAL/GREEN</li>
+          <li>VESDA (Very Early Smoke Detection) aspirating system — all zones clear</li>
+          <li>Smoke damper positions — OPEN in normal operation</li>
+          <li>Pressurization fans status (stairwells, escape routes)</li>
+          <li>Gas suppression cylinder pressures (Novec/FM200/CO2)</li>
+          <li>Sprinkler system water supply pressure</li>
+          <li>Fire pump status (jockey pump, main pump, diesel pump)</li>
+          <li>Fire detection inhibited zones (must be authorized and time-limited)</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>EMERGENCY FIRE RESPONSE — QUICK STEPS</h3>
+        <ul>
+          <li><strong style="color:var(--alarm)">1.</strong> Identify alarm zone on FACP/SCADA mimic</li>
+          <li><strong style="color:var(--alarm)">2.</strong> Call Security Operations Centre — Ext. 5000</li>
+          <li><strong style="color:var(--alarm)">3.</strong> Call Qatar Civil Defence — 999</li>
+          <li><strong style="color:var(--alarm)">4.</strong> Activate smoke control: open exhaust dampers, close supply dampers in fire zone</li>
+          <li><strong style="color:var(--alarm)">5.</strong> Activate pressurization fans for escape routes</li>
+          <li><strong style="color:var(--alarm)">6.</strong> Confirm gas suppression has actuated (if applicable to zone)</li>
+          <li><strong style="color:var(--alarm)">7.</strong> Monitor FACP for spread; log all actions with timestamps</li>
+          <li><strong style="color:var(--alarm)">8.</strong> Do NOT reset until Fire Brigade authorizes</li>
+        </ul>
+      </div>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL VALUE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">FACP Zone Status</td><td class="val-normal">NORMAL (Green)</td><td class="val-unit">Status</td><td class="note">All zones must show NORMAL in standby</td></tr>
+        <tr><td class="param-name">VESDA Aspirating Smoke Level</td><td class="val-normal">0 – 0.05</td><td class="val-unit">%obs/m</td><td class="note">Alert at 0.05; Action at 0.1; Fire at 0.2</td></tr>
+        <tr><td class="param-name">Sprinkler System Pressure</td><td class="val-normal">6 – 12</td><td class="val-unit">bar</td><td class="note">Wet/dry pipe pressure — maintain per design</td></tr>
+        <tr><td class="param-name">Jockey Pump Run Frequency</td><td class="val-normal">0 – 3 starts/hr</td><td class="val-unit">starts/hr</td><td class="note">More than 3 starts/hr = suspected leak</td></tr>
+        <tr><td class="param-name">Gas Cylinder Pressure (Novec/FM200)</td><td class="val-normal">25 – 35</td><td class="val-unit">bar</td><td class="note">Varies by agent — verify per commissioning sheet</td></tr>
+        <tr><td class="param-name">CO2 System Cylinder Weight</td><td class="val-normal">≥ 95% full</td><td class="val-unit">%</td><td class="note">Weigh cylinders annually; replace if &lt;95% full</td></tr>
+        <tr><td class="param-name">Heat Detector Threshold</td><td class="val-normal">57 (standard) / 68 (high-temp)</td><td class="val-unit">°C</td><td class="note">Fixed temp class A1 and class A2</td></tr>
+        <tr><td class="param-name">Smoke Damper Position</td><td class="val-normal">OPEN</td><td class="val-unit">Status</td><td class="note">Closes automatically on zone alarm signal</td></tr>
+        <tr><td class="param-name">Pressurization Fan Status</td><td class="val-normal">STANDBY/AUTO</td><td class="val-unit">Status</td><td class="note">Auto-starts on fire alarm signal in stairwells</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="fire-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM TYPE</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">FIRE CONFIRMED — Zone Active</td><td class="val-alarm">2nd detector activation or manual call point</td><td><span class="tag critical">EMERGENCY</span></td><td>Call 999 + SOC Ext.5000. Activate smoke control. Monitor FACP. Do not reset.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Fault — Detector/Loop</td><td class="val-warn">Open/short circuit on detection loop</td><td><span class="tag warn">WARNING</span></td><td>Identify faulted device/zone. Raise work order immediately. Zone may be unprotected. Notify fire safety officer.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Smoke Damper Fault</td><td class="val-warn">Damper feedback mismatch</td><td><span class="tag warn">WARNING</span></td><td>Notify HVAC maintenance immediately. Manually verify damper position if safe. Zone may have compromised smoke control.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Gas Suppression Low Pressure</td><td class="val-alarm">Cylinder pressure &lt; 20 bar</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify specialist suppression contractor. Cylinder may require recharge. Area protection is reduced — notify Fire Safety Officer.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">VESDA High Level Alert</td><td class="val-warn">&gt; 0.05 %obs/m</td><td><span class="tag warn">WARNING</span></td><td>Investigate area for smoke source (construction dust, equipment). If smoke confirmed, treat as fire alarm.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Fire Pump Failure</td><td class="val-alarm">Pump fails to start on test</td><td><span class="tag alarm">CRITICAL</span></td><td>Start diesel backup pump if electric pump fails. Notify fire pump maintenance immediately. Log and report to Fire Safety Officer.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Sprinkler Low Pressure</td><td class="val-warn">&lt; 5 bar</td><td><span class="tag warn">WARNING</span></td><td>Check jockey pump status and run frequency. Investigate for leaks. Notify fire system maintenance.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="fire-setpoints" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>SETPOINT</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Smoke Detector Threshold</td><td class="val-set">0.10</td><td class="val-unit">%obs/m</td><td>Set by fire engineer — do not change</td></tr>
+        <tr><td class="param-name">Heat Detector Activation (Class A1)</td><td class="val-set">57</td><td class="val-unit">°C</td><td>Factory set on detector head</td></tr>
+        <tr><td class="param-name">Heat Detector Activation (Class A2)</td><td class="val-set">68</td><td class="val-unit">°C</td><td>Factory set on detector head</td></tr>
+        <tr><td class="param-name">Jockey Pump Start Pressure</td><td class="val-set">7.5</td><td class="val-unit">bar</td><td>Maintains system pressure; adjustable by fire engineer</td></tr>
+        <tr><td class="param-name">Main Fire Pump Start Pressure</td><td class="val-set">6.5</td><td class="val-unit">bar</td><td>Starts when jockey pump cannot maintain pressure</td></tr>
+        <tr><td class="param-name">Detector Inhibit Time Limit</td><td class="val-set">4</td><td class="val-unit">hr max</td><td>Must be re-enabled after 4 hours — requires Fire Safety Officer sign-off</td></tr>
+        <tr><td class="param-name">Stairwell Pressurization (target)</td><td class="val-set">50</td><td class="val-unit">Pa</td><td>NFPA 92B / EN 12101 compliant</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="fire-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>🔥 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Inspect all FACP panels — confirm all zones show NORMAL (no active alarms, faults, or inhibits)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check VESDA panels — all sampling ports showing normal smoke levels</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify gas suppression cylinder pressures on all protected rooms (server rooms, substations)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check fire pump room — jockey pump in AUTO, main pump in AUTO, diesel pump in MANUAL-AUTO</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check sprinkler system pressure — should be 6–12 bar; jockey pump should not be cycling excessively</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all authorized detector inhibits have valid PTW and are within the 4-hour time limit</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Confirm all smoke dampers are OPEN (system in normal state)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify pressurization fan test mode is OFF — fans in AUTO-STANDBY</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · FIRE ALARM & SUPPRESSION</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ BAGGAGE -->
+<section id="sec-baggage" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon amber">🧳</div>
+      <div><h1>BAGGAGE HANDLING SYSTEM (BHS)</h1><div class="ph-sub">Automated Conveyors, Sortation, Early Bag Store (EBS), Make-Up Units</div></div>
+    </div>
+    <span class="status-badge monitoring"><span class="dot amber" style="animation:pulse 1.5s infinite"></span> 1 Warning Active</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'bhs-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'bhs-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'bhs-setpoints')">Setpoints</button>
+    <button class="tab-btn" onclick="switchTab(this,'bhs-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="bhs-params" class="tab-pane active">
+    <div class="info-card" style="margin-bottom:16px">
+      <h3>WHAT TO MONITOR ALWAYS</h3>
+      <ul>
+        <li>Status of all conveyor belt zones (running / stopped / fault)</li>
+        <li>Jam detection sensors — belt jams cause downstream backup</li>
+        <li>Sortation system divert accuracy and sort rates</li>
+        <li>Early Bag Store (EBS) capacity and inventory levels</li>
+        <li>High-Level Security (HLS) — EDS screening system status</li>
+        <li>Make-up unit (MU) belt status per flight zone</li>
+        <li>Motor drive temperatures and overload status</li>
+        <li>Emergency stop (E-stop) button status across all zones</li>
+      </ul>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL VALUE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Belt Speed (standard conveyor)</td><td class="val-normal">0.5 – 1.5</td><td class="val-unit">m/s</td><td class="note">Design speed varies by zone; check BHS drawings</td></tr>
+        <tr><td class="param-name">Sortation Divert Rate</td><td class="val-normal">Per system design</td><td class="val-unit">bags/hr</td><td class="note">Verify against flight schedule loading</td></tr>
+        <tr><td class="param-name">Motor Drive Temperature</td><td class="val-normal">0 – 60</td><td class="val-unit">°C</td><td class="note">Alarm at 70°C; check ventilation in motor rooms</td></tr>
+        <tr><td class="param-name">Motor Current Draw</td><td class="val-normal">Within ±10% of rated FLA</td><td class="val-unit">A</td><td class="note">High current = mechanical obstruction</td></tr>
+        <tr><td class="param-name">Jam Count Rate</td><td class="val-normal">0 – 2 per shift</td><td class="val-unit">jams</td><td class="note">More than 5 jams/shift: notify BHS maintenance</td></tr>
+        <tr><td class="param-name">EBS Occupancy</td><td class="val-normal">10 – 80</td><td class="val-unit">%</td><td class="note">Alarm at 90%; coordinate with airline ops if high</td></tr>
+        <tr><td class="param-name">EDS Machine Status</td><td class="val-normal">ONLINE / OPERATIONAL</td><td class="val-unit">Status</td><td class="note">Security screening must be 100% operational</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="bhs-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER VALUE</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Belt Jam — Zone X</td><td class="val-alarm">Jam sensor = ACTIVE</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify BHS maintenance team immediately. Monitor upstream accumulation. Coordinate with check-in if Zone 1. Log jam location, time, cause.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">EDS Machine Offline</td><td class="val-alarm">Status = OFFLINE/FAULT</td><td><span class="tag critical">EMERGENCY</span></td><td>Notify Airport Security immediately. 100% screening may be compromised. BHS may need to halt or divert bags. Notify Security Director.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Emergency Stop Activated</td><td class="val-alarm">E-Stop = PRESSED</td><td><span class="tag alarm">CRITICAL</span></td><td>DO NOT reset remotely. Verify physical clearance in zone. Identify who pressed and reason. Reset only after physical site clearance confirmed.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Motor Drive Fault</td><td class="val-warn">VFD fault code active</td><td><span class="tag warn">WARNING</span></td><td>Identify drive location, record fault code. Notify BHS maintenance. Route bags via alternate zone if available.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Motor Overtemperature</td><td class="val-warn">&gt; 70°C</td><td><span class="tag warn">WARNING</span></td><td>Check drive room ventilation. Notify BHS maintenance. Reduce belt speed if adjustable.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">EBS High Occupancy</td><td class="val-warn">&gt; 90%</td><td><span class="tag warn">WARNING</span></td><td>Notify BHS operations and airline scheduling. Increase extraction rate if possible.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Zone Communication Loss</td><td class="val-alarm">PLC communication timeout</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify BHS controls engineer. Zone is operating in unmonitored mode. Manual patrols required until communication restored.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="bhs-setpoints" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>SETPOINT</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Belt Speed (peak operations)</td><td class="val-set">Per zone design</td><td class="val-unit">m/s</td><td>Defined in BHS commissioning documentation</td></tr>
+        <tr><td class="param-name">Jam Detection Timeout</td><td class="val-set">5</td><td class="val-unit">sec</td><td>Time before jam alarm generated</td></tr>
+        <tr><td class="param-name">EBS High Level Alarm</td><td class="val-set">90</td><td class="val-unit">%</td><td>Adjustable by BHS supervisor</td></tr>
+        <tr><td class="param-name">Motor Drive High Temp Alarm</td><td class="val-set">70</td><td class="val-unit">°C</td><td>Set in VFD parameters</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="bhs-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>🧳 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all BHS zones are in RUN mode and no fault conditions are active on SCADA</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check all EDS security screening machines are ONLINE and fully operational</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Review jam count from previous shift; flag any zones with recurring jams to BHS maintenance</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check EBS occupancy levels and coordinate with operations for bag extraction scheduling</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all emergency stop push-buttons are reset (not latched) across all BHS zones</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Log motor drive temperatures in all BHS plant rooms</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Confirm BHS SCADA communication with all PLCs — no timeout alarms</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · BAGGAGE HANDLING</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ ELEVATOR -->
+<section id="sec-elevator" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon green">🛗</div>
+      <div><h1>ELEVATOR & ESCALATOR MONITORING</h1><div class="ph-sub">Vertical Transportation — Lifts, Escalators, Moving Walks</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'elev-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'elev-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'elev-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="elev-params" class="tab-pane active">
+    <div class="info-card" style="margin-bottom:16px">
+      <h3>WHAT TO MONITOR ALWAYS</h3>
+      <ul>
+        <li>All elevator/lift operational status (RUNNING / IDLE / FAULT / OUT-OF-SERVICE)</li>
+        <li>Escalator direction and speed (up/down/standby)</li>
+        <li>Moving walkway (travellator) status and direction</li>
+        <li>Motor drive temperatures and current draw</li>
+        <li>Safety circuit status (door contacts, overspeed, buffer)</li>
+        <li>Emergency intercom test status in all lifts</li>
+        <li>Trapped passenger alarms from lift intercoms</li>
+        <li>Any lift stuck between floors</li>
+      </ul>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL VALUE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Elevator Status</td><td class="val-normal">IN-SERVICE</td><td class="val-unit">Status</td><td class="note">Any OUT-OF-SERVICE unit to be reported and work order raised</td></tr>
+        <tr><td class="param-name">Elevator Motor Drive Temp</td><td class="val-normal">20 – 65</td><td class="val-unit">°C</td><td class="note">Alarm at 80°C; check motor room ventilation</td></tr>
+        <tr><td class="param-name">Escalator Step Speed</td><td class="val-normal">0.50</td><td class="val-unit">m/s</td><td class="note">Standard speed; reduces to 0.25 m/s in eco mode</td></tr>
+        <tr><td class="param-name">Escalator Motor Current</td><td class="val-normal">Within nameplate ±10%</td><td class="val-unit">A</td><td class="note">High current indicates step obstruction or drive fault</td></tr>
+        <tr><td class="param-name">Moving Walk Speed</td><td class="val-normal">0.50 – 0.75</td><td class="val-unit">m/s</td><td class="note">May have accelerating sections up to 0.75 m/s</td></tr>
+        <tr><td class="param-name">Availability Rate (target)</td><td class="val-normal">≥ 99</td><td class="val-unit">%</td><td class="note">KPI monitored by facilities management</td></tr>
+        <tr><td class="param-name">Lift Motor Room Temperature</td><td class="val-normal">15 – 35</td><td class="val-unit">°C</td><td class="note">Machine room temperature must not exceed 40°C</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="elev-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Passenger Trapped in Lift</td><td class="val-alarm">Intercom alarm / call button activated</td><td><span class="tag critical">EMERGENCY</span></td><td>Respond immediately via intercom. Call lift maintenance and security. Log time. Do not open doors between floors without engineer.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Lift Overspeed Trip</td><td class="val-alarm">Safety gear / governor activated</td><td><span class="tag alarm">CRITICAL</span></td><td>Lift safety system has tripped. Do not reset without authorized lift engineer inspection. Notify maintenance team immediately.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Lift Door Fault</td><td class="val-warn">Door open/close fault code</td><td><span class="tag warn">WARNING</span></td><td>Notify lift maintenance. Put lift out-of-service via SCADA if fault persists. Arrange manual evacuation if passenger inside.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Escalator Safety Stop</td><td class="val-warn">Step/comb plate safety activated</td><td><span class="tag warn">WARNING</span></td><td>Do not restart without physical inspection. Notify escalator maintenance. Cordon off area if required.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Motor Drive Fault</td><td class="val-warn">Drive fault code active</td><td><span class="tag warn">WARNING</span></td><td>Record fault code, notify maintenance. Put unit out-of-service. Check machine room temperature.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Machine Room High Temperature</td><td class="val-warn">&gt; 40°C</td><td><span class="tag warn">WARNING</span></td><td>Check dedicated cooling/ventilation. Notify HVAC maintenance. Lift manufacturer specifies temperature limits.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="elev-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>🛗 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check SCADA lift monitoring screen — all lifts should show IN-SERVICE status</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all escalators and moving walks are operational in the correct direction</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check for any trapped passenger alarms — respond and log immediately</div><span class="freq">Continuous</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Log any out-of-service lifts/escalators and confirm work orders have been raised</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check motor drive temperatures on all elevator and escalator drives</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify lift machine room temperatures are within 15–35°C</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · ELEVATOR & ESCALATOR</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ LIGHTING -->
+<section id="sec-lighting" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon amber">💡</div>
+      <div><h1>LIGHTING CONTROL SYSTEM</h1><div class="ph-sub">DALI / BACnet Lighting Management — Terminal, Apron, Landscape</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'light-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'light-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'light-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="light-params" class="tab-pane active">
+    <div class="info-card" style="margin-bottom:16px">
+      <h3>WHAT TO MONITOR ALWAYS</h3>
+      <ul>
+        <li>All zone lighting group status (ON/OFF/DIM level) via LMS</li>
+        <li>Emergency lighting battery status and self-test results</li>
+        <li>Apron and taxiway lighting circuits (aviation critical)</li>
+        <li>Daylight harvesting sensors — verify dimming is appropriate</li>
+        <li>Scheduled scenes are activating correctly (day/evening/night mode)</li>
+        <li>Driver/ballast fault alarms from DALI controllers</li>
+        <li>Power consumption vs. benchmark per zone</li>
+      </ul>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL VALUE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Departure Hall Illuminance</td><td class="val-normal">300 – 500</td><td class="val-unit">lux</td><td class="note">CIBSE Lighting Guide; peak hours: 500 lux</td></tr>
+        <tr><td class="param-name">Arrivals Hall Illuminance</td><td class="val-normal">300 – 500</td><td class="val-unit">lux</td><td class="note">Design value per lighting consultant</td></tr>
+        <tr><td class="param-name">Gate Lounge Illuminance</td><td class="val-normal">200 – 400</td><td class="val-unit">lux</td><td class="note">Dimmable: reduced to 200 lux in off-peak</td></tr>
+        <tr><td class="param-name">Office Areas Illuminance</td><td class="val-normal">300 – 500</td><td class="val-unit">lux</td><td class="note">Per CIBSE LG7 office standard</td></tr>
+        <tr><td class="param-name">Car Park Illuminance</td><td class="val-normal">50 – 150</td><td class="val-unit">lux</td><td class="note">CIBSE LG1; motion-activated boost</td></tr>
+        <tr><td class="param-name">Emergency Exit Illuminance</td><td class="val-normal">≥ 1</td><td class="val-unit">lux</td><td class="note">Minimum on escape route floor level (BS EN 1838)</td></tr>
+        <tr><td class="param-name">Emergency Lighting Battery</td><td class="val-normal">≥ 80</td><td class="val-unit">%</td><td class="note">Must provide ≥3 hours illuminance on battery</td></tr>
+        <tr><td class="param-name">Driver Fault Rate</td><td class="val-normal">0 – 1</td><td class="val-unit">%</td><td class="note">Of total installed drivers; raise WO for any fault</td></tr>
+        <tr><td class="param-name">Lighting Power Density (LPD)</td><td class="val-normal">Per zone design</td><td class="val-unit">W/m²</td><td class="note">Benchmark for energy efficiency KPI</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="light-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Emergency Lighting Failure</td><td class="val-alarm">Self-test FAIL or battery SoC &lt; 50%</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify electrical maintenance IMMEDIATELY. Emergency evacuation safety is compromised. Raise urgent work order. Notify Fire Safety Officer.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Zone Lighting Complete Failure</td><td class="val-alarm">All drivers in zone = FAULT</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify electrical maintenance. Check lighting circuit breaker. Zone may require manual lighting. Notify Airport Operations if passenger area affected.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Multiple Driver Faults</td><td class="val-warn">&gt; 5% of zone drivers faulted</td><td><span class="tag warn">WARNING</span></td><td>Raise work order for driver replacement. Log zone and driver addresses. Notify electrical maintenance.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Lighting Scene Failure</td><td class="val-warn">Scheduled scene not executing</td><td><span class="tag warn">WARNING</span></td><td>Check LMS controller communication. Manually activate scene if required. Notify controls engineer.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Daylight Sensor Fault</td><td class="val-warn">Sensor = FAULT</td><td><span class="tag warn">WARNING</span></td><td>Lighting may be over- or under-illuminated. Notify lighting controls maintenance. Manually set dimming level.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="light-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>💡 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify correct lighting scenes are active for the time-of-day and operational mode</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check emergency lighting self-test results — all units must show PASS</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Review DALI driver fault list — raise work orders for any faulted drivers</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify apron floodlighting is operating correctly (day/dusk/night control)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Monitor total lighting energy consumption — flag any abnormal spikes to engineer</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Confirm landscape and exterior feature lighting is operating per schedule</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · LIGHTING CONTROL</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ ENERGY -->
+<section id="sec-energy" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon blue">📊</div>
+      <div><h1>ENERGY MONITORING & SUB-METERING</h1><div class="ph-sub">Power, Cooling, Water Consumption Analytics — ISO 50001</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Recording Active</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'nrg-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'nrg-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'nrg-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="nrg-params" class="tab-pane active">
+    <div class="info-card" style="margin-bottom:16px">
+      <h3>WHAT TO MONITOR ALWAYS</h3>
+      <ul>
+        <li>Total airport power consumption (kWh/hr) vs. baseline benchmark</li>
+        <li>District cooling energy consumption (RTh) vs. baseline</li>
+        <li>Water consumption (m³/hr) per main meter</li>
+        <li>Sub-meter readings for all major energy consuming systems (HVAC, BHS, Lighting)</li>
+        <li>Energy Performance Indicators (EnPIs) — EUI (kWh/m²/yr) trend</li>
+        <li>Significant Energy Users (SEUs): chillers, AHUs, pumps, lighting</li>
+        <li>Peak demand tracking (kW) to minimize demand charges</li>
+        <li>Power quality measurements (THD, PF, harmonics)</li>
+      </ul>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>TYPICAL BENCHMARK</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Total Airport Power Demand</td><td class="val-normal">Refer to annual baseline</td><td class="val-unit">kW</td><td class="note">Compare to same day/time previous year</td></tr>
+        <tr><td class="param-name">Energy Use Intensity (EUI)</td><td class="val-normal">300 – 450</td><td class="val-unit">kWh/m²/yr</td><td class="note">Airport benchmark; Qatar climate adjustment needed</td></tr>
+        <tr><td class="param-name">Cooling Energy (COP of system)</td><td class="val-normal">4.0 – 6.0</td><td class="val-unit">—</td><td class="note">Overall cooling system COP; investigate if &lt;3.5</td></tr>
+        <tr><td class="param-name">HVAC % of Total Energy</td><td class="val-normal">55 – 65</td><td class="val-unit">%</td><td class="note">Typical for Qatar airports; cooling dominant</td></tr>
+        <tr><td class="param-name">Lighting % of Total Energy</td><td class="val-normal">12 – 18</td><td class="val-unit">%</td><td class="note">LED upgrade benchmark</td></tr>
+        <tr><td class="param-name">Water Consumption (daily)</td><td class="val-normal">Per baseline</td><td class="val-unit">m³/day</td><td class="note">Log and compare to daily benchmark</td></tr>
+        <tr><td class="param-name">Peak Demand</td><td class="val-normal">Per contract limit</td><td class="val-unit">kW</td><td class="note">Minimize peak demand to reduce Kahramaa charges</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="nrg-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-warn"><td class="param-name">Energy Consumption Spike</td><td class="val-warn">&gt; 15% above hourly baseline</td><td><span class="tag warn">WARNING</span></td><td>Identify cause: equipment fault, unauthorized load, meter issue. Notify energy manager. Log in energy management system.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Sub-meter Communication Loss</td><td class="val-warn">Meter data timeout &gt; 15 min</td><td><span class="tag warn">WARNING</span></td><td>Notify SCADA/BMS controls engineer. Manual meter readings required. Raise work order for communication restoration.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Low System COP</td><td class="val-warn">System COP &lt; 3.5</td><td><span class="tag warn">WARNING</span></td><td>Check for low ΔT syndrome, fouled coils, poor chiller operation. Notify mechanical engineer for investigation.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Peak Demand Approaching Limit</td><td class="val-warn">&gt; 90% of contracted maximum demand</td><td><span class="tag warn">WARNING</span></td><td>Activate demand management strategy. Stagger HVAC pre-cooling. Reduce non-critical loads. Notify engineer and energy manager.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="nrg-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>📊 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Record total airport power consumption (kW) and cumulative kWh from EMS at shift start and end</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Compare energy consumption to same period baseline — flag deviations >10% to engineer</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check district cooling energy consumption (RTh) and compute overall system COP</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all sub-meter communications are active — no data gaps in EMS records</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Log water meter readings for potable, cooling, and irrigation systems</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Monitor peak demand and take action if approaching contracted maximum demand limit</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · ENERGY MONITORING</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ ACCESS CCTV -->
+<section id="sec-access" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon red">🔐</div>
+      <div><h1>ACCESS CONTROL & CCTV INTEGRATION</h1><div class="ph-sub">Physical Security — ACS, IP CCTV, Perimeter Intrusion Detection</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'acs-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'acs-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'acs-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="acs-params" class="tab-pane active">
+    <div class="grid-2" style="margin-bottom:16px">
+      <div class="info-card">
+        <h3>WHAT TO MONITOR ALWAYS</h3>
+        <ul>
+          <li>All critical access points — door/gate status (secure/open/forced)</li>
+          <li>CCTV camera health — online/offline/tamper status</li>
+          <li>Server room and data centre door access alerts</li>
+          <li>Airside/landside boundary doors — must never be propped</li>
+          <li>Forced door entry alarms — immediate response required</li>
+          <li>Camera loss-of-video or tampering alerts</li>
+          <li>Access control server health and communication status</li>
+          <li>Video recording storage capacity levels</li>
+        </ul>
+      </div>
+      <div class="info-card">
+        <h3>SECURITY INTEGRATION NOTE</h3>
+        <p>The SCADA operator monitors access control and CCTV integration within the BMS/SCADA platform. All security incidents, access violations, and forced entries must be <strong style="color:var(--text)">immediately reported to the Security Operations Centre (SOC) at Ext. 5000</strong>. Operators must not independently investigate security incidents — that is the responsibility of the Airport Security team.</p>
+      </div>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL VALUE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Camera Online Rate</td><td class="val-normal">≥ 99</td><td class="val-unit">%</td><td class="note">Any camera offline >15 min requires work order</td></tr>
+        <tr><td class="param-name">Access Door Status</td><td class="val-normal">SECURE / LOCKED</td><td class="val-unit">Status</td><td class="note">Airside doors must always show SECURE</td></tr>
+        <tr><td class="param-name">Video Storage Utilization</td><td class="val-normal">40 – 80</td><td class="val-unit">%</td><td class="note">Alarm at 90%; retention period min. 30 days</td></tr>
+        <tr><td class="param-name">Access Control Server Uptime</td><td class="val-normal">99.9</td><td class="val-unit">%</td><td class="note">Must never go offline without authorized maintenance window</td></tr>
+        <tr><td class="param-name">Failed Access Attempts / hr</td><td class="val-normal">0 – 5</td><td class="val-unit">attempts/hr</td><td class="note">More than 10 attempts/hr on a single door: notify SOC</td></tr>
+        <tr><td class="param-name">Door Held-Open Time Limit</td><td class="val-normal">≤ 30</td><td class="val-unit">sec</td><td class="note">Alarm if held open beyond 30 seconds</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="acs-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Forced Door Entry</td><td class="val-alarm">Door open without valid access credential</td><td><span class="tag critical">EMERGENCY</span></td><td>IMMEDIATELY notify SOC — Ext. 5000. Do not investigate personally. Log zone and time. Maintain CCTV view of area.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Airside Door Breach</td><td class="val-alarm">Airside boundary door open (unsecured)</td><td><span class="tag critical">EMERGENCY</span></td><td>Immediately notify SOC and Airport Security Manager. This is a critical security incident. Log and preserve CCTV footage.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">CCTV Camera Tampered</td><td class="val-alarm">Tamper sensor triggered</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify SOC immediately. Note camera ID, location, time. Preserve all footage. Treat as security incident.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Camera Offline</td><td class="val-warn">Video signal loss &gt; 15 min</td><td><span class="tag warn">WARNING</span></td><td>Raise work order for CCTV maintenance. Notify SOC of coverage gap. Document affected area.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Door Held Open</td><td class="val-warn">Door open &gt; 30 sec</td><td><span class="tag warn">WARNING</span></td><td>Check CCTV for cause. Contact area supervisor. Log event. If airside: notify SOC immediately.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">High Failed Access Attempts</td><td class="val-warn">&gt; 10 attempts/hr on single door</td><td><span class="tag warn">WARNING</span></td><td>Notify SOC. Investigate via CCTV. May indicate unauthorized access attempt.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Video Storage Critical</td><td class="val-warn">Storage &gt; 90% full</td><td><span class="tag warn">WARNING</span></td><td>Notify IT/CCTV maintenance immediately. Risk of recording overwrite. Check archiving process.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="acs-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>🔐 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all CCTV cameras are online — check for offline, tamper, or video loss alerts</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Confirm all airside access doors show SECURE/LOCKED status on ACS screen</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check ACS server health — verify access control database is synchronized</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Review access alarm log for failed attempts, forced entries, or unusual patterns</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check video storage utilization — must not exceed 80%</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify perimeter intrusion detection system (PIDS) shows no faults or active alarms</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · ACCESS CONTROL & CCTV</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ WATER NETWORKS -->
+<section id="sec-water" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon blue">💧</div>
+      <div><h1>POTABLE & FIRE WATER NETWORKS</h1><div class="ph-sub">Domestic Cold Water, Storage Tanks, Booster Pumps, Fire Ring Main</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'water-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'water-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'water-setpoints')">Setpoints</button>
+    <button class="tab-btn" onclick="switchTab(this,'water-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="water-params" class="tab-pane active">
+    <div class="info-card" style="margin-bottom:16px">
+      <h3>WHAT TO MONITOR ALWAYS</h3>
+      <ul>
+        <li>All potable water storage tank levels (cold water storage tanks – CWST)</li>
+        <li>Domestic booster pump set status and pressure</li>
+        <li>Fire water tank levels (must maintain min. reserve at all times)</li>
+        <li>Fire ring main pressure (jockey pump cycling frequency)</li>
+        <li>Mains water incoming supply pressure (from KAHRAMAA/Ashghal)</li>
+        <li>Water flow rates — detect leaks via abnormal night flow</li>
+        <li>Chlorine dosing system for potable water (if applicable)</li>
+        <li>Water quality monitoring parameters (pH, turbidity where monitored)</li>
+      </ul>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Potable Water Tank Level</td><td class="val-normal">60 – 100</td><td class="val-unit">%</td><td class="note">Min operating level 40%; alarm at 30%</td></tr>
+        <tr><td class="param-name">Fire Water Tank Level</td><td class="val-normal">90 – 100</td><td class="val-unit">%</td><td class="note">Must maintain ≥90% at all times; critical asset</td></tr>
+        <tr><td class="param-name">Domestic Booster Pump Outlet Pressure</td><td class="val-normal">2.0 – 4.0</td><td class="val-unit">bar</td><td class="note">Pressure-maintaining set; DP setpoint controls VFD</td></tr>
+        <tr><td class="param-name">Incoming Mains Supply Pressure</td><td class="val-normal">1.5 – 5.0</td><td class="val-unit">bar</td><td class="note">KAHRAMAA distribution network pressure</td></tr>
+        <tr><td class="param-name">Fire Ring Main Pressure</td><td class="val-normal">6.0 – 9.0</td><td class="val-unit">bar</td><td class="note">Jockey pump maintains pressure; alarm if &lt;5.5 bar</td></tr>
+        <tr><td class="param-name">Residual Chlorine (potable)</td><td class="val-normal">0.2 – 0.5</td><td class="val-unit">mg/L</td><td class="note">WHO guideline; Qatar MMUP requirement</td></tr>
+        <tr><td class="param-name">Water pH</td><td class="val-normal">6.5 – 8.5</td><td class="val-unit">pH</td><td class="note">WHO potable water standard</td></tr>
+        <tr><td class="param-name">Night Flow (system)</td><td class="val-normal">0 – 2.0</td><td class="val-unit">L/s</td><td class="note">High night flow indicates water leak</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="water-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Fire Water Tank Low Level</td><td class="val-alarm">&lt; 75%</td><td><span class="tag alarm">CRITICAL</span></td><td>Immediately open fill valve / start fill pumps. Notify duty engineer and Fire Safety Officer. Fire fighting capacity may be reduced.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Domestic Water Tank Empty</td><td class="val-alarm">&lt; 20%</td><td><span class="tag alarm">CRITICAL</span></td><td>Check incoming supply. Check float valve/fill valve. Notify facilities team. Sanitary services may be affected.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Booster Pump Failure</td><td class="val-alarm">Pump fault — no duty/standby running</td><td><span class="tag alarm">CRITICAL</span></td><td>Start standby pump manually. Notify plumbing maintenance team. Pressure loss will affect all terminal floors.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Low Supply Pressure</td><td class="val-warn">Mains &lt; 1.0 bar</td><td><span class="tag warn">WARNING</span></td><td>Notify KAHRAMAA / water supply team. Check if CWST fill valve is open. Monitor tank levels closely.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">High Night Flow (Leak Suspected)</td><td class="val-warn">&gt; 5 L/s between 01:00–04:00</td><td><span class="tag warn">WARNING</span></td><td>Notify plumbing maintenance. Investigate meter zones for leak. Log flow rate and start leak detection procedure.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Fire Ring Main Pressure Low</td><td class="val-warn">&lt; 5.5 bar</td><td><span class="tag warn">WARNING</span></td><td>Check jockey pump cycling. If cycling more than 3x per hour, suspected leak. Notify fire system maintenance and Duty Engineer.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="water-setpoints" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>SETPOINT</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Domestic Booster Pump DP SP</td><td class="val-set">3.0</td><td class="val-unit">bar</td><td>Duty Engineer approval to adjust</td></tr>
+        <tr><td class="param-name">CWST Low Level Alarm</td><td class="val-set">30</td><td class="val-unit">%</td><td>Trigger for fill-valve opening</td></tr>
+        <tr><td class="param-name">CWST High Level (fill stop)</td><td class="val-set">95</td><td class="val-unit">%</td><td>Float valve closes</td></tr>
+        <tr><td class="param-name">Fire Water Tank Low Level Alarm</td><td class="val-set">75</td><td class="val-unit">%</td><td>Notify Fire Safety Officer at this level</td></tr>
+        <tr><td class="param-name">Jockey Pump Start Pressure</td><td class="val-set">7.5</td><td class="val-unit">bar</td><td>Fire system engineer to approve changes</td></tr>
+        <tr><td class="param-name">Chlorine Dosing Target</td><td class="val-set">0.3</td><td class="val-unit">mg/L</td><td>Per Qatar Public Health Authority guidelines</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="water-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>💧 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Record all potable water tank levels (CWST) — must be above 60%</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify fire water tank levels are ≥90% — critical fire safety requirement</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check all domestic booster pump sets — verify duty/standby in AUTO, pressure at setpoint</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check incoming mains supply pressure from KAHRAMAA meter</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check fire ring main pressure and jockey pump run frequency</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Review night flow data — investigate any flows above 5 L/s during low-usage hours</div><span class="freq">Daily (Night Shift)</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · WATER NETWORKS</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ PUMPING STATIONS -->
+<section id="sec-pumping" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon green">🔧</div>
+      <div><h1>PUMPING STATIONS</h1><div class="ph-sub">Booster Stations, Drainage Pumping, Irrigation Pumping</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'pump-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'pump-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'pump-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="pump-params" class="tab-pane active">
+    <table class="data-table">
+      <thead><tr><th>SYSTEM</th><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Booster Station</td><td>Outlet Pressure</td><td class="val-normal">3.0 – 5.0</td><td class="val-unit">bar</td><td class="note">Pressure reducing valves protect downstream</td></tr>
+        <tr><td class="param-name">Booster Station</td><td>Flow Rate</td><td class="val-normal">Per demand curve</td><td class="val-unit">L/s</td><td class="note">Varies by time of day and occupancy</td></tr>
+        <tr><td class="param-name">Booster Pump VFD Speed</td><td>Speed</td><td class="val-normal">30 – 90</td><td class="val-unit">%</td><td class="note">VFD modulates to maintain pressure setpoint</td></tr>
+        <tr><td class="param-name">Drainage Pump</td><td>Wet Well Level</td><td class="val-normal">20 – 60</td><td class="val-unit">%</td><td class="note">Pump starts at 70%; stops at 20%</td></tr>
+        <tr><td class="param-name">Drainage Pump</td><td>Discharge Pressure</td><td class="val-normal">0.5 – 3.0</td><td class="val-unit">bar</td><td class="note">Depends on static head and pipe length</td></tr>
+        <tr><td class="param-name">Irrigation Pump</td><td>Outlet Pressure</td><td class="val-normal">2.0 – 4.0</td><td class="val-unit">bar</td><td class="note">Drip irrigation: 1.5 bar; spray: 2.5–4.0 bar</td></tr>
+        <tr><td class="param-name">Pump Motor Temp</td><td>Winding Temperature</td><td class="val-normal">20 – 80</td><td class="val-unit">°C</td><td class="note">Alarm at 90°C; thermal protection trips at 100°C</td></tr>
+        <tr><td class="param-name">Pump Motor Current</td><td>Motor Amps</td><td class="val-normal">Within nameplate ±10%</td><td class="val-unit">A</td><td class="note">High current = blocked impeller / cavitation</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="pump-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Pump Failure (Duty & Standby)</td><td class="val-alarm">Both pumps in fault/stopped</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify mechanical maintenance immediately. Manual operation may be required. Assess impact on water supply/drainage.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Drainage Wet Well High Level</td><td class="val-alarm">&gt; 85%</td><td><span class="tag alarm">CRITICAL</span></td><td>Verify pumps running. Start additional pumps if available. Notify drainage team. Assess flooding risk to areas downstream.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Pump Motor High Temperature</td><td class="val-warn">&gt; 85°C</td><td><span class="tag warn">WARNING</span></td><td>Check pump room ventilation. Switch to standby pump. Notify mechanical maintenance for motor inspection.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Pressure Loss (booster station)</td><td class="val-warn">&lt; 2.0 bar outlet</td><td><span class="tag warn">WARNING</span></td><td>Check pump run status, suction pressure, VFD setpoint. Notify maintenance.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Pump Overload</td><td class="val-warn">Motor current &gt; 110% FLA</td><td><span class="tag warn">WARNING</span></td><td>Check for blockage or closed discharge valve. Switch to standby pump. Notify maintenance.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="pump-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>🔧 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check all booster pump stations — verify duty pump running, standby in AUTO, pressures at setpoint</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check all drainage pump stations — verify wet well levels are within normal range</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify irrigation pump station status — confirm pumps in AUTO and no motor faults</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Log all pump motor currents and verify within ±10% of nameplate FLA</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check pump room temperatures — ensure adequate ventilation for motor cooling</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Rotate duty/standby pumps according to rotation schedule (weekly rotation policy)</div><span class="freq">Weekly</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · PUMPING STATIONS</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ SEWAGE -->
+<section id="sec-sewage" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon blue">🌊</div>
+      <div><h1>SEWAGE LIFT STATIONS & WASTEWATER PUMPING</h1><div class="ph-sub">Sanitary Sewage Collection — Wet Wells, Submersible Pumps</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'sew-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'sew-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'sew-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="sew-params" class="tab-pane active">
+    <div class="info-card" style="margin-bottom:16px">
+      <h3>WHAT TO MONITOR ALWAYS</h3>
+      <ul>
+        <li>All sewage lift station wet well levels (level sensor readings)</li>
+        <li>Submersible pump run status (duty and standby)</li>
+        <li>Discharge flow rates and pump cycle times</li>
+        <li>Pump motor current draw and thermal protection status</li>
+        <li>Odour/gas detection in pump stations (H₂S monitoring)</li>
+        <li>Pump station access hatch status (intrusion/flood detection)</li>
+        <li>Communication status with all remote lift stations</li>
+      </ul>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Wet Well Level — Operating Range</td><td class="val-normal">15 – 70</td><td class="val-unit">%</td><td class="note">Duty pump starts at 65%; stops at 20%</td></tr>
+        <tr><td class="param-name">Pump Cycle Time</td><td class="val-normal">8 – 30 min cycles</td><td class="val-unit">min</td><td class="note">Very frequent cycling (&lt;5 min) = fault or high flow</td></tr>
+        <tr><td class="param-name">Discharge Flow Rate</td><td class="val-normal">Per pump curve design</td><td class="val-unit">L/s</td><td class="note">Compare to pump characteristic curve</td></tr>
+        <tr><td class="param-name">Motor Current (submersible)</td><td class="val-normal">Within nameplate ±10%</td><td class="val-unit">A</td><td class="note">High current = rag blockage on impeller</td></tr>
+        <tr><td class="param-name">H₂S Gas Level</td><td class="val-normal">0 – 5</td><td class="val-unit">ppm</td><td class="note">Alarm at 10 ppm; IDLH at 100 ppm (OSHA)</td></tr>
+        <tr><td class="param-name">Pump Discharge Pressure</td><td class="val-normal">1.0 – 4.0</td><td class="val-unit">bar</td><td class="note">Depends on static head; check design basis</td></tr>
+        <tr><td class="param-name">Pump Station Temperature</td><td class="val-normal">15 – 45</td><td class="val-unit">°C</td><td class="note">Summer ambient can be high; verify ventilation</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="sew-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Wet Well High Level — Critical</td><td class="val-alarm">&gt; 85%</td><td><span class="tag alarm">CRITICAL</span></td><td>Check pump status. Start standby pump. Verify power supply. Risk of sewage overflow — notify mechanical maintenance IMMEDIATELY. Isolate upstream flows if necessary.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Wet Well High Level — Warning</td><td class="val-warn">&gt; 75%</td><td><span class="tag warn">WARNING</span></td><td>Verify pump running and not in fault. Check motor current. Notify maintenance if level continues rising.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Both Pumps Failed</td><td class="val-alarm">Duty and standby both in FAULT</td><td><span class="tag alarm">CRITICAL</span></td><td>Notify mechanical maintenance IMMEDIATELY. Manually deploy mobile pump if available. Risk of sewage overflow. Notify Health & Safety.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">H₂S High Alarm</td><td class="val-alarm">&gt; 10 ppm</td><td><span class="tag alarm">CRITICAL</span></td><td>Do NOT enter pump station. Notify Health & Safety Officer immediately. Ventilate before allowing entry. Gas monitors required for all personnel.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Pump High Current / Blockage</td><td class="val-warn">Current &gt; 115% FLA</td><td><span class="tag warn">WARNING</span></td><td>Switch to standby pump. Notify maintenance for impeller inspection. Rag blockage likely cause.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Communication Loss</td><td class="val-warn">RTU/PLC comms timeout</td><td><span class="tag warn">WARNING</span></td><td>Station is unmonitored. Dispatch field technician for manual check. Notify controls engineer.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="sew-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>🌊 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check all sewage lift station wet well levels — must be within 15–70% normal range</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all lift station pumps are running (duty) and standby is in AUTO mode</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check pump motor currents — high current indicates impeller blockage</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Review H₂S sensor readings at all lift stations — must be &lt;5 ppm</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify SCADA communication is active with all remote lift station RTUs</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Log pump run hours and cycle counts — report if cumulative hours approach service intervals</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Rotate duty/standby pumps according to the monthly alternation schedule</div><span class="freq">Monthly</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · SEWAGE LIFT STATIONS</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ WWTP -->
+<section id="sec-wwtp" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon green">♻️</div>
+      <div><h1>WASTEWATER TREATMENT PLANT (WWTP)</h1><div class="ph-sub">Biological Treatment, Clarifiers, Sludge Handling, Effluent Quality</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'wwtp-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'wwtp-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'wwtp-setpoints')">Setpoints</button>
+    <button class="tab-btn" onclick="switchTab(this,'wwtp-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="wwtp-params" class="tab-pane active">
+    <div class="info-card" style="margin-bottom:16px">
+      <h3>WHAT TO MONITOR ALWAYS</h3>
+      <ul>
+        <li>Influent flow rate (m³/hr) and cumulative daily flow</li>
+        <li>Aeration tank dissolved oxygen (DO) levels — critical for biological treatment</li>
+        <li>Mixed liquor suspended solids (MLSS) in aeration tanks</li>
+        <li>Effluent quality parameters: BOD, COD, TSS, pH (where continuously monitored)</li>
+        <li>Clarifier/settler sludge blanket levels</li>
+        <li>Blower and aeration system status</li>
+        <li>Chemical dosing systems (coagulant, disinfectant, pH adjustment)</li>
+        <li>Effluent discharge compliance (Qatar MMUP standards)</li>
+      </ul>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Influent Flow Rate</td><td class="val-normal">Per design capacity</td><td class="val-unit">m³/hr</td><td class="note">Compare to daily baseline; surge flows in morning peak</td></tr>
+        <tr><td class="param-name">Aeration Tank DO</td><td class="val-normal">1.5 – 3.0</td><td class="val-unit">mg/L</td><td class="note">Critical for nitrification; below 1.0 = stressed bacteria</td></tr>
+        <tr><td class="param-name">Mixed Liquor Suspended Solids (MLSS)</td><td class="val-normal">2,500 – 4,500</td><td class="val-unit">mg/L</td><td class="note">Biosolids concentration; adjust waste sludge rate</td></tr>
+        <tr><td class="param-name">Sludge Volume Index (SVI)</td><td class="val-normal">80 – 150</td><td class="val-unit">mL/g</td><td class="note">High SVI (&gt;200) = poor settling, bulking sludge</td></tr>
+        <tr><td class="param-name">Effluent BOD</td><td class="val-normal">0 – 10</td><td class="val-unit">mg/L</td><td class="note">Qatar discharge standard (MMUP); alarm if &gt;20 mg/L</td></tr>
+        <tr><td class="param-name">Effluent Suspended Solids (TSS)</td><td class="val-normal">0 – 20</td><td class="val-unit">mg/L</td><td class="note">Qatar discharge standard; alarm if &gt;30 mg/L</td></tr>
+        <tr><td class="param-name">Effluent pH</td><td class="val-normal">6.5 – 8.5</td><td class="val-unit">pH</td><td class="note">Qatar MMUP effluent limit; continuous monitoring</td></tr>
+        <tr><td class="param-name">Effluent Turbidity</td><td class="val-normal">0 – 5</td><td class="val-unit">NTU</td><td class="note">Low turbidity = good settling and filtration</td></tr>
+        <tr><td class="param-name">Blower Output</td><td class="val-normal">Per demand / DO setpoint</td><td class="val-unit">%</td><td class="note">Modulates to maintain DO setpoint via SCADA</td></tr>
+        <tr><td class="param-name">Disinfection Chlorine Residual</td><td class="val-normal">0.5 – 1.5</td><td class="val-unit">mg/L</td><td class="note">Before discharge or reuse; per MMUP requirement</td></tr>
+        <tr><td class="param-name">Sludge Blanket Level</td><td class="val-normal">0.3 – 1.5</td><td class="val-unit">m from top</td><td class="note">Alarm if blanket reaches within 0.3 m of outlet weir</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="wwtp-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">Low DO — Aeration Tank</td><td class="val-alarm">&lt; 1.0 mg/L</td><td><span class="tag alarm">CRITICAL</span></td><td>Increase blower output. Check blower status. Reduce influent load if possible. Low DO kills nitrifying bacteria — notify WWTP engineer.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Effluent Quality Violation</td><td class="val-alarm">BOD &gt;20 mg/L or TSS &gt;30 mg/L</td><td><span class="tag alarm">CRITICAL</span></td><td>Do NOT discharge to watercourse/reuse system. Notify Duty Engineer and Environmental Officer. Isolate effluent to holding tank if available. Document for regulatory reporting.</td></tr>
+        <tr class="alarm-row-crit"><td class="param-name">Blower Failure</td><td class="val-alarm">All blowers stopped</td><td><span class="tag alarm">CRITICAL</span></td><td>DO will drop rapidly (within 30–60 min). Start backup blower immediately. Notify mechanical maintenance. Biological process will be severely impacted if DO reaches 0.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">High MLSS</td><td class="val-warn">&gt; 5,000 mg/L</td><td><span class="tag warn">WARNING</span></td><td>Increase waste activated sludge (WAS) rate. Notify WWTP process engineer.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Sludge Blanket High Level</td><td class="val-warn">Blanket &lt; 0.5 m from outlet</td><td><span class="tag warn">WARNING</span></td><td>Increase RAS (return activated sludge) rate. Increase WAS. Notify process engineer. Risk of sludge carryover in effluent.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Chemical Dosing Failure</td><td class="val-warn">Dosing pump stopped or tank empty</td><td><span class="tag warn">WARNING</span></td><td>Notify maintenance. Manual dosing may be required. Check impact on effluent quality. Refill chemical tank immediately.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Effluent pH Out of Range</td><td class="val-warn">pH &lt; 6.0 or &gt; 9.0</td><td><span class="tag warn">WARNING</span></td><td>Check pH dosing system. Do not discharge. Notify process engineer. Investigate cause of pH upset.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="wwtp-setpoints" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>SETPOINT</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">DO Setpoint (Aeration Tank)</td><td class="val-set">2.0</td><td class="val-unit">mg/L</td><td>Process engineer approval to adjust</td></tr>
+        <tr><td class="param-name">MLSS Target</td><td class="val-set">3,500</td><td class="val-unit">mg/L</td><td>Adjust WAS rate to maintain</td></tr>
+        <tr><td class="param-name">RAS Flow Rate (% of influent)</td><td class="val-set">75</td><td class="val-unit">%</td><td>Typical range 50–100%; process engineer adjusts</td></tr>
+        <tr><td class="param-name">Chlorine Disinfection Setpoint</td><td class="val-set">1.0</td><td class="val-unit">mg/L</td><td>Per MMUP discharge requirement</td></tr>
+        <tr><td class="param-name">Effluent pH Target</td><td class="val-set">7.2</td><td class="val-unit">pH</td><td>pH dosing pump modulates to maintain</td></tr>
+        <tr><td class="param-name">Sludge Blanket High Level Alarm</td><td class="val-set">0.5</td><td class="val-unit">m from outlet</td><td>Trigger for increased RAS</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="wwtp-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>♻️ EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Record aeration tank DO readings — must be 1.5–3.0 mg/L; increase blower if below 1.5 mg/L</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check blower status — all duty blowers running, standby in AUTO</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Monitor effluent quality instruments (online BOD, TSS, pH, turbidity) — no violations</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check clarifier sludge blanket levels — must not approach outlet weirs</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify all chemical dosing pumps are running (coagulant, chlorine, pH correction)</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check chemical tank levels — refill order needed if any tank &lt;25%</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Record influent and effluent flow totals for daily environmental reporting</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify effluent discharge is compliant before releasing to reuse or disposal point</div><span class="freq">Each Shift</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · WASTEWATER TREATMENT PLANT</div>
+</section>
+
+<!-- ═══════════════════════════════════════════════ IRRIGATION -->
+<section id="sec-irrigation" class="section">
+  <div class="page-header">
+    <div class="ph-left">
+      <div class="ph-icon green">🌿</div>
+      <div><h1>IRRIGATION & LANDSCAPE SYSTEMS</h1><div class="ph-sub">Automated Drip/Spray Irrigation — Treated Sewage Effluent (TSE) & Potable Water</div></div>
+    </div>
+    <span class="status-badge operational"><span class="dot green"></span> Operational</span>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab-btn active" onclick="switchTab(this,'irr-params')">Normal Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'irr-alarms')">Alarm Values</button>
+    <button class="tab-btn" onclick="switchTab(this,'irr-tasks')">Daily Tasks</button>
+  </div>
+
+  <div id="irr-params" class="tab-pane active">
+    <div class="info-card" style="margin-bottom:16px">
+      <h3>WHAT TO MONITOR ALWAYS</h3>
+      <ul>
+        <li>Irrigation controller zone status and scheduled run times</li>
+        <li>Irrigation pump status and outlet pressures</li>
+        <li>TSE (treated sewage effluent) storage tank levels for irrigation supply</li>
+        <li>Soil moisture sensor readings (where installed) — prevent overwatering</li>
+        <li>Flow meters per irrigation zone — detect leaks or blocked emitters</li>
+        <li>Weather station data — wind speed and rain should suspend irrigation</li>
+        <li>Filter station differential pressures — clean vs. dirty</li>
+        <li>Fertigation system chemical levels (if applicable)</li>
+      </ul>
+    </div>
+    <table class="data-table">
+      <thead><tr><th>PARAMETER</th><th>NORMAL RANGE</th><th>UNIT</th><th>NOTES</th></tr></thead>
+      <tbody>
+        <tr><td class="param-name">Irrigation System Pressure</td><td class="val-normal">1.5 – 4.0</td><td class="val-unit">bar</td><td class="note">Drip: 1.5–2.5 bar; spray/pop-up: 2.5–4.0 bar</td></tr>
+        <tr><td class="param-name">TSE Storage Tank Level</td><td class="val-normal">50 – 100</td><td class="val-unit">%</td><td class="note">Alarm at 25%; suspend irrigation if below 20%</td></tr>
+        <tr><td class="param-name">Soil Moisture (target)</td><td class="val-normal">40 – 70</td><td class="val-unit">% field capacity</td><td class="note">Suspend irrigation above 70% to prevent waterlogging</td></tr>
+        <tr><td class="param-name">Irrigation Filter DP</td><td class="val-normal">0 – 0.5</td><td class="val-unit">bar</td><td class="note">Backwash filter when DP &gt; 0.7 bar</td></tr>
+        <tr><td class="param-name">Wind Speed (irrigation hold)</td><td class="val-normal">0 – 4.0</td><td class="val-unit">m/s</td><td class="note">Suspend spray irrigation above 4.0 m/s (drift risk)</td></tr>
+        <tr><td class="param-name">Irrigation Zone Flow Rate</td><td class="val-normal">Per zone design</td><td class="val-unit">L/s</td><td class="note">High flow = broken emitter; low flow = blockage</td></tr>
+        <tr><td class="param-name">TSE Residual Chlorine</td><td class="val-normal">0.5 – 1.0</td><td class="val-unit">mg/L</td><td class="note">Qatar MMUP TSE reuse standard for landscape irrigation</td></tr>
+        <tr><td class="param-name">Pump Motor Current</td><td class="val-normal">Within nameplate ±10%</td><td class="val-unit">A</td><td class="note">Monitor for cavitation (low suction head from TSE tank)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="irr-alarms" class="tab-pane">
+    <table class="data-table">
+      <thead><tr><th>ALARM</th><th>TRIGGER</th><th>PRIORITY</th><th>OPERATOR ACTION</th></tr></thead>
+      <tbody>
+        <tr class="alarm-row-crit"><td class="param-name">TSE Tank Low Level</td><td class="val-alarm">&lt; 20%</td><td><span class="tag alarm">CRITICAL</span></td><td>Suspend all irrigation immediately. Check WWTP effluent flow to TSE tank. Notify irrigation and environmental team.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Irrigation Pump Fault</td><td class="val-warn">Pump in fault / stopped</td><td><span class="tag warn">WARNING</span></td><td>Start standby pump. Notify irrigation maintenance. Log fault code and time.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">High Flow (Leak Suspected)</td><td class="val-warn">&gt; 150% of zone design flow</td><td><span class="tag warn">WARNING</span></td><td>Isolate zone valve. Notify landscape maintenance for field inspection. Log water loss.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">No Flow (Zone Active but 0 Flow)</td><td class="val-warn">Zone on but flow = 0</td><td><span class="tag warn">WARNING</span></td><td>Check zone solenoid valve. Inspect for blocked emitters. Notify irrigation maintenance.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">Filter High DP</td><td class="val-warn">&gt; 0.7 bar</td><td><span class="tag warn">WARNING</span></td><td>Initiate filter backwash cycle. Check filter media condition. Notify maintenance if DP remains high after backwash.</td></tr>
+        <tr class="alarm-row-warn"><td class="param-name">High Wind Speed</td><td class="val-warn">&gt; 4.0 m/s</td><td><span class="tag warn">WARNING</span></td><td>System should auto-suspend spray irrigation. Verify suspension is active. Do not resume until wind drops below 3.0 m/s.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div id="irr-tasks" class="tab-pane">
+    <div class="checklist-section">
+      <h4>🌿 EACH SHIFT</h4>
+      <ul class="checklist">
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check TSE storage tank level — must be above 50% before allowing irrigation runs</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify irrigation pump status and outlet pressure is within 1.5–4.0 bar</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Review irrigation schedule — confirm zones are running at correct times and durations</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check weather station: if rain or wind &gt;4 m/s, confirm automatic suspension is active</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Check zone flow meters — flag any zones with abnormally high or zero flow</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Verify filter differential pressures — initiate backwash if DP exceeds 0.7 bar</div><span class="freq">Each Shift</span></li>
+        <li onclick="toggleCheck(this)"><div class="cb"></div><div class="ctext">Record daily irrigation water consumption (m³) for TSE reuse environmental reporting</div><span class="freq">Daily</span></li>
+      </ul>
+    </div>
+  </div>
+  <div class="page-footer">HIA SCADA OPS · IRRIGATION & LANDSCAPE</div>
+</section>
+
+</main><!-- /#main -->
+
+<button class="scroll-top" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+  // ── CLOCK ──────────────────────────────────────────────────
+  function updateClock() {
+    const now = new Date();
+    const options = { timeZone: 'Asia/Qatar', hour12: false,
+      hour: '2-digit', minute: '2-digit', second: '2-digit' };
+    const dateOpts = { timeZone: 'Asia/Qatar', weekday: 'short',
+      year: 'numeric', month: 'short', day: 'numeric' };
+    document.getElementById('clock').textContent =
+      now.toLocaleTimeString('en-GB', options);
+    document.getElementById('date-str').textContent =
+      now.toLocaleDateString('en-GB', dateOpts).toUpperCase() + ' · AST UTC+3';
+  }
+  updateClock();
+  setInterval(updateClock, 1000);
+
+  // ── NAVIGATION ─────────────────────────────────────────────
+  function showSection(id) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    const sec = document.getElementById('sec-' + id);
+    if (sec) sec.classList.add('active');
+    // activate nav item
+    document.querySelectorAll('.nav-item').forEach(n => {
+      if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + id + "'")) {
+        n.classList.add('active');
+      }
+    });
+    // reset to first tab of new section
+    const firstTab = sec.querySelector('.tab-btn');
+    if (firstTab) {
+      const firstPane = firstTab.getAttribute('onclick').match(/'([^']+)'/);
+      if (firstPane) {
+        sec.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        sec.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        firstTab.classList.add('active');
+        const pane = sec.querySelector('#' + firstPane[1]);
+        if (pane) pane.classList.add('active');
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── TABS ───────────────────────────────────────────────────
+  function switchTab(btn, paneId) {
+    const section = btn.closest('.section');
+    section.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    section.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    const pane = document.getElementById(paneId);
+    if (pane) pane.classList.add('active');
+  }
+
+  // ── CHECKLIST TOGGLE ───────────────────────────────────────
+  function toggleCheck(li) {
+    li.classList.toggle('checked');
+  }
+
+  // ── SCROLL TOP BUTTON ──────────────────────────────────────
+  const scrollBtn = document.getElementById('scrollTopBtn');
+  document.getElementById('main').addEventListener('scroll', () => {
+    scrollBtn.style.display = document.getElementById('main').scrollTop > 300 ? 'flex' : 'none';
+  });
+  window.addEventListener('scroll', () => {
+    scrollBtn.style.display = window.scrollY > 300 ? 'flex' : 'none';
+  });
+
+  // ── SYSTEM OVERVIEW CLICK (dashboard) ─────────────────────
+  // Already handled inline via onclick="showSection(...)"
+</script>
+</body>
+</html>
